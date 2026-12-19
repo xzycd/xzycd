@@ -1,0 +1,43 @@
+.strip{animation:land .42s steps(6) backwards}
+@keyframes land{
+  0%{transform:translate(24px,-115px);opacity:0}
+  45%{transform:translate(-5px,8px);opacity:1}
+  75%{transform:translateY(-4px)}
+}
+.bar{animation:grow .35s steps(5) backwards}
+@keyframes grow{from{transform:scaleY(.08)}}
+.nap{opacity:0;animation:nap 8s step-end infinite}
+@keyframes nap{31%,36%,78%{opacity:1}34%,39%,94%{opacity:0}}
+.vapor{animation:waft 3.8s steps(8) infinite}
+.second{animation-delay:-1.9s}
+@keyframes waft{
+  0%{opacity:0;transform:translate(2px,4px)}
+  30%{opacity:.9}68%{opacity:.6;transform:translate(-7px,-24px)}
+  100%{opacity:0;transform:translate(5px,-51px)}
+}
+.fall{animation:petal 9.5s linear infinite}
+.late{animation-duration:12s;animation-delay:-5s}
+@keyframes petal{
+  0%{opacity:0;transform:translate(96px,-99px)}
+  12%{opacity:1}
+  25%{transform:translate(-15px,12px) rotate(72deg)}
+  49%{transform:translate(63px,135px) rotate(193deg)}
+  68%{transform:translate(-43px,244px) rotate(284deg);opacity:1}
+  100%{transform:translate(-141px,392px) rotate(434deg);opacity:0}
+}
+#love{opacity:0}
+.purr #love{animation:purr 1.35s steps(15)}
+.purr .nap{opacity:1;animation:none}
+@keyframes purr{
+  0%{opacity:0;transform:translateY(15px)}
+  18%,70%{opacity:1}
+  100%{opacity:0;transform:translate(15px,-92px)}
+}
+@media (prefers-reduced-motion:reduce){.purr #love{opacity:1}}
+.intro{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .intro{display:inline;animation:retire .95s step-end forwards}
+  .settled{animation:appear .95s step-end}
+}
+@keyframes retire{to{opacity:0}}
+@keyframes appear{from{opacity:0}}

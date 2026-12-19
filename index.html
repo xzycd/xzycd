@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xzycd</title>
+<style>
+  body{margin:0;background:#000;color:#ffeedc;display:grid;place-items:center;min-height:100svh}
+  main{width:min(100%,1180px,170svh)}
+  a,button,img,object{display:block;width:100%;padding:0;border:0;background:#000}
+  button{position:relative;cursor:pointer}
+  object{pointer-events:none;aspect-ratio:1672/680}
+  :focus-visible{outline:2px solid #ff91b5;outline-offset:-3px}
+  @media(max-width:650px){object{aspect-ratio:1000/1130}}
+</style>
+<main>
+  <button aria-label="Pet the cat">
+    <object type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
+  </button>
+  <a href="https://github.com/xzycd/hemlock"><picture><source media="(max-width:650px)" srcset="hemlock-small.svg"><img src="hemlock.svg" alt="Hemlock. Check npm and PyPI packages."></picture></a>
+  <a href="https://github.com/xzycd/gatecrash"><picture><source media="(max-width:650px)" srcset="gatecrash-small.svg"><img src="gatecrash.svg" alt="Gatecrash. Replay requests across accounts."></picture></a>
+</main>
+<script>
+  const art = document.querySelector("object");
+  const pet = document.querySelector("button");
+  const small = matchMedia("(max-width:650px)");
+  const time = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Vilnius",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  function tick() {
+    const doc = art.contentDocument;
+    if (!doc?.getElementById("sync")) return;
+    const now = time.format(new Date());
+    doc.getElementById("sync").textContent = now.slice(-2) + " SEC";
+    const digits = now.replaceAll(":", "");
+    doc.querySelectorAll(".digit").forEach((el,i) => el.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href","#digit"+digits[i]));
+    pet.setAttribute("aria-label", doc.querySelector("title").textContent.split(" Synced")[0] + " " + now.slice(0,5) + " in Vilnius. Pet the cat.");
+  }
+  let timeout;
+  pet.onclick = () => {
+    const cat = art.contentDocument?.documentElement;
+    if (!cat) return;
+    cat.classList.add("purr");
+    clearTimeout(timeout);
+    timeout = setTimeout(() => cat.classList.remove("purr"), 1400);
+  };
+  function load() { art.data = small.matches ? "cat-small.svg" : "cat.svg" }
+  art.onload = tick;
+  load();
+  small.onchange = load;
+  setInterval(tick, 1000);
+  setInterval(load, 30 * 60 * 1000);
+</script>
+</html>
