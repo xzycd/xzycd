@@ -1,12 +1,18 @@
 # Terminal cat
 
-[The profile](https://github.com/xzycd) opens [the clock](https://xzycd.github.io/xzycd/). The README shows the time of the last successful render. The clock uses Vilnius local time, including daylight saving. Tap the cat for a heart. GitHub owns the filename above the README.
+[The profile](https://github.com/xzycd) opens [the clock](https://xzycd.github.io/xzycd/). The README shows the time of the last successful render. The clock uses Vilnius local time, including daylight saving. GitHub owns the filename above the README.
 
-Keep the ivory tabby and rose petals on pure black. The handle drops in by rows, like the code portrait at 1 to 5 seconds in the local reference `../references/ScreenRecording_12-18-2026 04-55-38_1.mov`. The original comp is `../cat-concept.png`. Keep each project to one line of copy and make the entire row a link.
+## Switch themes
+
+[Runner](https://xzycd.github.io/xzycd/#runner) has a mint scarf and a rooftop jump. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The two links under the projects change the preview for that visitor.
+
+To switch the public profile, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can publish a change.
+
+Keep both scenes on pure black. The handle drops in by rows, like the code portrait at 1 to 5 seconds in the local reference `../references/ScreenRecording_12-18-2026 04-55-38_1.mov`. The original comp is `../cat-concept.png`. Keep each project to one line of copy and make the entire row a link.
 
 ## Rendering
 
-[desk.py](desk.py) lays out the artwork from [art/desk.webp](art/desk.webp) in two sizes. The time, count and project rows come from the renderer. [motion.css](motion.css) controls the animation. [index.html](index.html) runs the clock and handles taps.
+[desk.py](desk.py) renders both sizes of Sakura from [art/desk.webp](art/desk.webp) and Runner from [runner.py](runner.py) and [runner.css](runner.css). The time, count and project rows come from the renderer. [motion.css](motion.css) controls the animation. [index.html](index.html) runs the clock and handles taps.
 
 ```sh
 curl -fsSL https://github.com/users/xzycd/contributions -o calendar.html
