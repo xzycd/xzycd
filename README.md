@@ -1,8 +1,3 @@
-<a href="https://github.com/xzycd/xzycd/blob/main/iris.py">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="still.png">
-    <img src="iris.gif" width="100%" alt="An eye assembles line by line from its own source code, glances left, then dissolves.">
-  </picture>
-</a>
-
-<p align="center">I build tools to check <a href="https://github.com/xzycd/hemlock">what runs on install</a> and <a href="https://github.com/xzycd/gatecrash">who can get in</a>.</p>
+<a href="https://github.com/xzycd/xzycd"><picture><source media="(prefers-reduced-motion: reduce)" srcset="bloom.svg#still"><img src="bloom.svg" width="100%" alt="xzycd — Security tools for the terminal. Cherry blossoms drift over a moon made of code."></picture></a><br>
+<a href="https://github.com/xzycd/hemlock"><picture><source media="(prefers-reduced-motion: reduce)" srcset="hemlock.svg#still"><img src="hemlock.svg" width="100%" alt="Hemlock — Inspect npm and PyPI packages before installing."></picture></a><br>
+<a href="https://github.com/xzycd/gatecrash"><picture><source media="(prefers-reduced-motion: reduce)" srcset="gatecrash.svg#still"><img src="gatecrash.svg" width="100%" alt="Gatecrash — Replay one request across different accounts."></picture></a>
