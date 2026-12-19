@@ -12,6 +12,7 @@ SITE = "https://xzycd.github.io/xzycd/"
 def select(readme, theme):
     if theme not in ("runner", "sakura", "oni"):
         raise ValueError(f"Unknown profile theme {theme!r}")
+    readme = readme.replace('.svg?v=loop"', '.svg"')
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
         rf'href="{re.escape(SITE)}(?:#(?:runner|sakura|oni))?"',
@@ -38,7 +39,7 @@ def select(readme, theme):
     )
     for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
         text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
-    return text
+    return text.replace('.svg"', '.svg?v=loop"') if theme == "oni" else text
 
 
 if __name__ == "__main__":
