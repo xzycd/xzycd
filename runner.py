@@ -2,11 +2,11 @@
 
 from random import Random
 
-INK = "#040a15"
-MINT = "#5affc7"
-SILVER = "#eff7ff"
-SLATE = "#94b1d3"
-FUR = "#577399"
+INK = "#000000"
+EMBER = "#ff521b"
+SILVER = "#f1f5fb"
+SLATE = "#95a2b3"
+FUR = "#455264"
 
 HEAD = """
 ..##..........##
@@ -40,7 +40,7 @@ BODY = """
 
 
 def sprite(pattern):
-    colors = {"#": INK, "w": SILVER, "s": SLATE, "g": FUR, "a": MINT}
+    colors = {"#": INK, "w": SILVER, "s": SLATE, "g": FUR, "a": EMBER}
     return "".join(
         f'<path fill="{color}" d="'
         + "".join(
@@ -78,7 +78,7 @@ def cat():
 <use xlink:href="#body"/>
 <path d="{near}" stroke="{SILVER}" stroke-width="2"/>
 <use xlink:href="#face" x="14" y="-8"/>
-<path fill="{MINT}" d="M15 -2h2v5h2v2h4v2h-5V6h-2V4h-1Z"/>
+<path fill="{EMBER}" d="M15 -2h2v5h2v2h4v2h-5V6h-2V4h-1Z"/>
 </g></g>""")
     return f"""
 <defs>
@@ -93,7 +93,7 @@ def cat():
 <path fill="{FUR}" d="M-12 -6h2v4h-2ZM-7 -4h3v2h-3ZM-3 -1h2v4h-2Z"/>
 <path fill="{SILVER}" d="M-17 -5h4v4h-4Z"/>
 </g>
-<path class="scarf" fill="{MINT}" d="M16 -1h-6v-2H6v-2H0v-1h-6v-2h6v1h7v1h4v2h5ZM14 -2h-5v-1H3v1h6v1h5Z"/>
+<path class="scarf" fill="{EMBER}" d="M16 -1h-6v-2H6v-2H0v-1h-6v-2h6v1h7v1h4v2h5ZM14 -2h-5v-1H3v1h6v1h5Z"/>
 {"".join(frames)}
 </g>
 </g>"""
@@ -101,7 +101,7 @@ def cat():
 
 def skyline(rng, distant):
     x, buildings, lights = 0, [], []
-    color, window = ("#111e36", "#294973") if distant else ("#091223", "#426487")
+    color, window = ("#101319", "#303b4b") if distant else ("#030406", "#3e4c5d")
     while x < 1000:
         width = min(rng.randrange(6, 15) * 8, 1000 - x)
         y = rng.randrange(19 if distant else 31, 47) * 8
@@ -123,30 +123,30 @@ def skyline(rng, distant):
 def rooftop(clock):
     rng = Random(999)
     sky = "".join(
-        f'<path transform="translate({rng.randrange(85,975)} {rng.randrange(30,305)}) scale({rng.choice([.35,.55,1])})" fill="#abc7e4" d="M-2 -8H2V-2H8V2H2V8H-2V2H-8V-2H-2Z"/>'
+        f'<path transform="translate({rng.randrange(85,975)} {rng.randrange(30,305)}) scale({rng.choice([.35,.55,1])})" fill="#9aafca" d="M-2 -8H2V-2H8V2H2V8H-2V2H-8V-2H-2Z"/>'
         for _ in range(31)
     )
     return f"""
 <defs>
 <clipPath id="city"><path d="M92 0H1000V650H120V600H96V454H116V440H138V349H110V232H92Z"/></clipPath>
 <pattern id="track" width="100" height="14" patternUnits="userSpaceOnUse">
-<path fill="#607ea2" d="M0 0h60v6H0ZM75 0h12v6H75Z"/></pattern>
+<path fill="#546378" d="M0 0h60v6H0ZM75 0h12v6H75Z"/></pattern>
 </defs>
 <g clip-path="url(#city)">
 {sky}
-<path class="meteor" stroke="{MINT}" stroke-width="5" d="M390 46l-80 42"/>
+<path class="meteor" stroke="{EMBER}" stroke-width="5" d="M390 46l-80 42"/>
 <g transform="translate(532 51) scale(10)">
-<path fill="#d2eaff" d="M10 0h10v1h3v1h2v2h2v2h1v2h1v3h1v8h-1v3h-1v2h-2v2h-2v2h-3v1h-3v1h-7v-1H8v-1H6v-2H4v-2H2v-3H1v-3H0v-7h1V8h1V6h2V4h2V2h2V1h2Z"/>
-<path fill="#aecfec" d="M1 12h2V8h2V6h3V4h5V3h6V2h-8v1H8v1H6v2H4v2H3v3H1ZM23 7h3v2h-3ZM15 5h4v1h-4ZM25 12h3v4h-3ZM9 8h2v2H9Z"/>
+<path fill="#dae5f4" d="M10 0h10v1h3v1h2v2h2v2h1v2h1v3h1v8h-1v3h-1v2h-2v2h-2v2h-3v1h-3v1h-7v-1H8v-1H6v-2H4v-2H2v-3H1v-3H0v-7h1V8h1V6h2V4h2V2h2V1h2Z"/>
+<path fill="#b0c3d8" d="M1 12h2V8h2V6h3V4h5V3h6V2h-8v1H8v1H6v2H4v2H3v3H1ZM23 7h3v2h-3ZM15 5h4v1h-4ZM25 12h3v4h-3ZM9 8h2v2H9Z"/>
 </g>
 {skyline(rng,True)}
 {skyline(rng,False)}
-<path d="M0 438H1000v17H0Z" fill="#1e3451"/>
+<path d="M0 438H1000v17H0Z" fill="#303a47"/>
 <path class="track" d="M0 447H1200v12H0Z" fill="url(#track)"/>
-<path d="M0 465H1000v172H0Z" fill="#070e19"/>
-<path d="M0 472H335M760 472H1000M0 617H335M760 617H1000" stroke="#1b3148" stroke-width="6"/>
-<path fill="#243d56" d="M173 503h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173ZM808 501h13v88h-13Zm26 0h13v88h-13Zm26 0h13v88h-13Z"/>
-<path d="M335 469H760V630H335Z" stroke="#32516b" stroke-width="6"/>
+<path d="M0 465H1000v172H0Z" fill="#000000"/>
+<path d="M0 472H335M760 472H1000M0 617H335M760 617H1000" stroke="#13171c" stroke-width="6"/>
+<path fill="#242c37" d="M173 503h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173ZM808 501h13v88h-13Zm26 0h13v88h-13Zm26 0h13v88h-13Z"/>
+<path d="M335 469H760V630H335Z" stroke="#344052" stroke-width="6"/>
 <g transform="translate(-595 143)">{clock}</g>
 {cat()}
 </g>"""

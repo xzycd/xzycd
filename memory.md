@@ -4,7 +4,7 @@
 
 ## Switch themes
 
-[Runner](https://xzycd.github.io/xzycd/#runner) has a mint scarf and a rooftop jump. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The two links under the projects change the preview for that visitor.
+[Runner](https://xzycd.github.io/xzycd/#runner) has a hot orange scarf and a rooftop jump. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The two links under the projects change the preview for that visitor.
 
 To switch the public profile, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can publish a change.
 

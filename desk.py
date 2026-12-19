@@ -173,7 +173,7 @@ def lettering(running):
     word = (
         (
             f'<defs><g id="word" transform="translate(90 231) scale(.96 1)" fill="{runner.SILVER}">'
-            f'{pixels("xzycd", 21, 6)}<path fill="{runner.MINT}" d="M635 139h59v15h-59Z"/></g></defs>'
+            f'{pixels("xzycd", 21, 6)}<path fill="{runner.EMBER}" d="M635 139h59v15h-59Z"/></g></defs>'
         )
         if running
         else ""
@@ -291,14 +291,14 @@ def render(total, days, now, running):
         for name, image in files.items():
             if running:
                 for before, after in [
-                    (PINK, runner.MINT),
+                    (PINK, runner.EMBER),
                     (CREAM, runner.SILVER),
-                    ("#ffd7d9", "#bafae9"),
-                    ("#ead5da", "#c0d0e6"),
-                    ("#ecd7da", "#c0d0e6"),
-                    ("#ffc1d2", "#bafae9"),
-                    ("#c37a95", "#4da594"),
-                    ("#523444", "#253947"),
+                    ("#ffd7d9", "#ffad82"),
+                    ("#ead5da", "#bbc5d4"),
+                    ("#ecd7da", "#bbc5d4"),
+                    ("#ffc1d2", "#ffad82"),
+                    ("#c37a95", "#bd431b"),
+                    ("#523444", "#2e3138"),
                 ]:
                     image = image.replace(before, after)
             ET.fromstring(image)
