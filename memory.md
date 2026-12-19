@@ -1,14 +1,16 @@
-# Terminal cat
+# xzycd
 
 [The profile](https://github.com/xzycd) opens [the interactive scene](https://xzycd.github.io/xzycd/). GitHub owns the filename above the README.
 
 ## Switch themes
 
-[Runner](https://xzycd.github.io/xzycd/#runner) runs along a breakwater inspired by Klaipėda. Keep the sea dark, with cold moonlight and a hot orange scarf. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The two links under the projects change the preview for that visitor.
+[Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. [oni.py](oni.py) reveals it over two seconds, with a warm italic wordmark, black ground and vermilion accents. Tap to replay. Keep the two links lowercase and bare. Edit LINES there and run `python3 theme.py oni` to sync the alt text. No clock or stats on Oni.
 
-To switch the public profile, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can publish a change.
+[Runner](https://xzycd.github.io/xzycd/#runner) runs along a breakwater inspired by Klaipėda. Keep the sea dark, with cold moonlight and a hot orange scarf. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The links under the projects change the preview for that visitor.
 
-Keep both scenes on pure black. The handle drops in by rows, like the code portrait at 1 to 5 seconds in the local reference `../references/ScreenRecording_12-18-2026 04-55-38_1.mov`. The original comp is `../cat-concept.png`. Keep each project to one line of copy and make the entire row a link.
+To switch the public profile, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `oni`, `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can publish a change.
+
+Keep both cat scenes on pure black. The handle drops in by rows, like the code portrait at 1 to 5 seconds in the local reference `../references/ScreenRecording_12-18-2026 04-55-38_1.mov`. The original comp is `../cat-concept.png`. Keep each project to one line of copy and make the entire row a link.
 
 ## Rendering
 
@@ -20,6 +22,6 @@ python3 desk.py calendar.html
 python3 -m http.server --directory public 8000
 ```
 
-GitHub Actions checks the public calendar at minutes 17 and 47 each hour and on pushes to main. The total matches the profile's past year. Each bar represents one of the last 28 days, newest on the right. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
+GitHub Actions checks the public calendar at minutes 17 and 47 each hour and on pushes to main. On the cat themes the total matches the profile's past year. Each bar represents one of the last 28 days, newest on the right. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
 
 Check both layouts at 340 and 825 px, including reduced motion. Test the links and both cats. Night Bloom is preserved at [8cda354](https://github.com/xzycd/xzycd/tree/8cda354). The [eye](https://github.com/xzycd/xzycd/tree/backup/iris) stays a backup.

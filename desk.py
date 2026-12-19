@@ -9,6 +9,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 import runner
+import oni
 
 OUT = Path("public")
 PINK = "#ff91b5"
@@ -254,6 +255,15 @@ def build(source):
     print(f"{total:,} contributions, last 28 days {days}")
     for running in (False, True):
         render(total, days, running)
+    dest = OUT / "oni"
+    dest.mkdir(exist_ok=True)
+    for narrow in (False, True):
+        width, height = (736, 984) if narrow else (1600, 736)
+        hero = svg(width, height, f"xzycd. {oni.BIO}", oni.portrait(narrow), oni.CSS)
+        files = {"cat": hero}
+        for name in PROJECTS:
+            files[name] = svg(width, 112, name, oni.project(name, narrow))
+        write_images(dest, "-small" if narrow else "", files)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 
 
@@ -264,25 +274,31 @@ def render(total, days, running):
         suffix = "-small" if narrow else ""
         files = {"cat": scene(total, days, narrow, running)}
         files.update({name: project(name, narrow, running) for name in PROJECTS})
-        for name, image in files.items():
-            if running:
-                for before, after in [
-                    (PINK, runner.EMBER),
-                    (CREAM, runner.SILVER),
-                    ("#ffd7d9", "#ffad82"),
-                    ("#ead5da", "#bbc5d4"),
-                    ("#ecd7da", "#bbc5d4"),
-                    ("#c37a95", "#bd431b"),
-                    ("#523444", "#2e3138"),
-                ]:
-                    image = image.replace(before, after)
-            ET.fromstring(image)
-            (dest / f"{name}{suffix}.svg").write_text(image)
-            still = image.replace(
-                "</style>",
-                "*{animation:none!important}.intro{display:none!important}</style>",
-            )
-            (dest / f"{name}{suffix}-still.svg").write_text(still)
+        write_images(dest, suffix, files, running)
+
+
+def write_images(dest, suffix, files, running=False):
+    for name, image in files.items():
+        if running:
+            for before, after in [
+                (PINK, runner.EMBER),
+                (CREAM, runner.SILVER),
+                ("#ffd7d9", "#ffad82"),
+                ("#ead5da", "#bbc5d4"),
+                ("#ecd7da", "#bbc5d4"),
+                ("#c37a95", "#bd431b"),
+                ("#523444", "#2e3138"),
+            ]:
+                image = image.replace(before, after)
+        ET.fromstring(image)
+        (dest / f"{name}{suffix}.svg").write_text(image)
+        still = re.sub(
+            r'<g class="intro">[^<]*(?:<path [^>]+/>)+</g>', "", image
+        ).replace(
+            "</style>",
+            "*{animation:none!important}.intro{display:none!important}</style>",
+        )
+        (dest / f"{name}{suffix}-still.svg").write_text(still)
 
 
 if __name__ == "__main__":

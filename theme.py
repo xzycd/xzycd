@@ -1,23 +1,25 @@
-"""Change only the preview link and artwork URLs in the profile README."""
+"""Change the preview link, artwork URLs and alt text in the profile README."""
 
 from pathlib import Path
 import re
 import sys
 
+from oni import BIO
+
 SITE = "https://xzycd.github.io/xzycd/"
 
 
 def select(readme, theme):
-    if theme not in ("runner", "sakura"):
+    if theme not in ("runner", "sakura", "oni"):
         raise ValueError(f"Unknown profile theme {theme!r}")
-    prefix = "runner/" if theme == "runner" else ""
+    prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
-        rf'href="{re.escape(SITE)}(?:#(?:runner|sakura))?"',
+        rf'href="{re.escape(SITE)}(?:#(?:runner|sakura|oni))?"',
         f'href="{SITE}#{theme}"',
         readme,
     )
     text, images = re.subn(
-        rf'{re.escape(SITE)}(?:runner/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
+        rf'{re.escape(SITE)}(?:(?:runner|oni)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
         SITE + prefix,
         text,
     )
@@ -25,6 +27,17 @@ def select(readme, theme):
         raise ValueError(
             f"Expected one preview link and 12 image URLs, found {links} and {images}"
         )
+    labels = (
+        [f"xzycd. {BIO} Pixel portrait with an oni mask.", "hemlock", "gatecrash"]
+        if theme == "oni"
+        else [
+            "xzycd. My terminal cat and recent GitHub activity. Open the interactive scene.",
+            "Hemlock. Check npm and PyPI packages.",
+            "Gatecrash. Replay requests across accounts.",
+        ]
+    )
+    for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
+        text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
     return text
 
 
