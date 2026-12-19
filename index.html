@@ -8,11 +8,14 @@
   main{width:min(100%,1180px,154svh)}
   :root{--accent:#ff91b5}
   :root[data-theme=runner]{--accent:#ff521b}
+  :root[data-theme=oni]{--accent:#ef3920}
+  :root[data-theme=oni] object{aspect-ratio:1600/736}
   nav{margin:10px 5% 0;display:flex;gap:24px}
   nav a{width:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;
         font:15px Menlo,Consolas,monospace;text-decoration:none;color:#98a1ac}
   nav a::before{content:"";width:10px;height:10px;background:var(--ink)}
-  nav a:first-child{--ink:#ff521b}
+  nav a:first-child{--ink:#ef3920}
+  nav a[href="#runner"]{--ink:#ff521b}
   nav a:last-child{--ink:#ff91b5}
   nav a[aria-current],nav a:hover{color:#fff}
   nav a[aria-current]::before{box-shadow:0 0 0 2px black,0 0 0 3px var(--ink)}
@@ -21,7 +24,7 @@
   object{pointer-events:none;aspect-ratio:1672/680}
   :root[data-theme=runner] object{aspect-ratio:1672/600}
   :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-  @media(max-width:650px){object{aspect-ratio:1000/1130}:root[data-theme=runner] object{aspect-ratio:1000/1050}}
+  @media(max-width:650px){object{aspect-ratio:1000/1130}:root[data-theme=oni] object{aspect-ratio:736/984}:root[data-theme=runner] object{aspect-ratio:1000/1050}}
 </style>
 <main>
   <button aria-label="Pet the cat">
@@ -29,7 +32,7 @@
   </button>
   <a href="https://github.com/xzycd/hemlock"><img data-project="hemlock" alt="Hemlock. Check npm and PyPI packages."></a>
   <a href="https://github.com/xzycd/gatecrash"><img data-project="gatecrash" alt="Gatecrash. Replay requests across accounts."></a>
-  <nav aria-label="Preview theme"><a href="#runner">runner</a><a href="#sakura">sakura</a></nav>
+  <nav aria-label="Preview theme"><a href="#oni">oni</a><a href="#runner">runner</a><a href="#sakura">sakura</a></nav>
 </main>
 <script>
   const art = document.querySelector("object");
@@ -40,6 +43,13 @@
   pet.onclick = () => {
     const cat = art.contentDocument?.documentElement;
     if (!cat) return;
+    if (document.documentElement.dataset.theme === "oni") {
+      for (const animation of cat.getAnimations({subtree:true})) {
+        animation.currentTime = 0;
+        animation.play();
+      }
+      return;
+    }
     cat.classList.remove("purr");
     cat.getBoundingClientRect();
     cat.classList.add("purr");
@@ -47,27 +57,29 @@
     timeout = setTimeout(() => cat.classList.remove("purr"), 1400);
   };
   function load() {
-    const theme = location.hash === "#sakura" ? "sakura" : "runner";
+    const theme = Array.from(themes).find(link => link.hash === location.hash)?.hash.slice(1) || "oni";
     document.documentElement.dataset.theme = theme;
     for (const link of themes) {
       if (link.hash === "#" + theme) link.setAttribute("aria-current","true");
       else link.removeAttribute("aria-current");
     }
-    const prefix = theme === "runner" ? "runner/" : "";
+    const prefix = theme === "sakura" ? "" : theme + "/";
     const suffix = small.matches ? "-small" : "";
     art.data = prefix + "cat" + suffix + ".svg";
     for (const img of document.querySelectorAll("main img")) {
+      img.dataset.label ??= img.alt;
+      img.alt = theme === "oni" ? img.dataset.project : img.dataset.label;
       img.src = prefix + img.dataset.project + suffix + ".svg";
     }
   }
   window.addEventListener("hashchange",load);
   art.onload = () => {
     const title = art.contentDocument?.querySelector("title")?.textContent || "xzycd.";
-    const action = document.documentElement.dataset.theme === "runner" ? "Make the cat jump." : "Pet the cat.";
+    const action = {oni:"Replay the portrait.",runner:"Make the cat jump.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
     pet.setAttribute("aria-label", title + " " + action);
   };
   load();
   small.onchange = load;
-  setInterval(load, 30 * 60 * 1000);
+  setInterval(() => { if (document.documentElement.dataset.theme !== "oni") load(); }, 30 * 60 * 1000);
 </script>
 </html>

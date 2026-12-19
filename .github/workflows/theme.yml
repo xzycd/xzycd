@@ -9,6 +9,7 @@ on:
         type: choice
         required: true
         options:
+          - oni
           - runner
           - sakura
 
