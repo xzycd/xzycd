@@ -258,11 +258,7 @@ def build(source):
     dest = OUT / "oni"
     dest.mkdir(exist_ok=True)
     for narrow in (False, True):
-        width, height = (736, 984) if narrow else (1600, 736)
-        hero = svg(width, height, f"xzycd. {oni.BIO}", oni.portrait(narrow), oni.CSS)
-        files = {"cat": hero}
-        for name in PROJECTS:
-            files[name] = svg(width, 112, name, oni.project(name, narrow))
+        files = oni.render(svg, pixels, narrow)
         write_images(dest, "-small" if narrow else "", files)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 

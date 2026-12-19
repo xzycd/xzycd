@@ -9,7 +9,13 @@
   :root{--accent:#ff91b5}
   :root[data-theme=runner]{--accent:#ff521b}
   :root[data-theme=oni]{--accent:#ef3920}
-  :root[data-theme=oni] object{aspect-ratio:1600/736}
+  @media(min-width:651px){
+    :root[data-theme=oni] section{position:relative}
+    :root[data-theme=oni] object{aspect-ratio:1376/736}
+    :root[data-theme=oni] section>a{position:absolute;left:0;width:46.5%;background:none;top:66.304%;height:17.935%}
+    :root[data-theme=oni] section>a+a{top:84.239%;height:15.761%}
+    :root[data-theme=oni] section>a img{opacity:0;height:100%}
+  }
   nav{margin:10px 5% 0;display:flex;gap:24px}
   nav a{width:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;
         font:16px "Helvetica Neue",Arial,sans-serif;text-decoration:none;color:#98a1ac}
@@ -24,14 +30,16 @@
   object{pointer-events:none;aspect-ratio:1672/680}
   :root[data-theme=runner] object{aspect-ratio:1672/600}
   :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-  @media(max-width:650px){object{aspect-ratio:1000/1130}:root[data-theme=oni] object{aspect-ratio:736/984}:root[data-theme=runner] object{aspect-ratio:1000/1050}}
+  @media(max-width:650px){object{aspect-ratio:1000/1130}:root[data-theme=oni] object{aspect-ratio:736/1024}:root[data-theme=runner] object{aspect-ratio:1000/1050}}
 </style>
 <main>
+  <section>
   <button aria-label="Pet the cat">
     <object type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
   </button>
   <a href="https://github.com/xzycd/hemlock"><img data-project="hemlock" alt="Hemlock. Check npm and PyPI packages."></a>
   <a href="https://github.com/xzycd/gatecrash"><img data-project="gatecrash" alt="Gatecrash. Replay requests across accounts."></a>
+  </section>
   <nav aria-label="Preview theme"><a href="#oni">oni</a><a href="#runner">runner</a><a href="#sakura">sakura</a></nav>
 </main>
 <script>
@@ -65,11 +73,12 @@
     }
     const prefix = theme === "sakura" ? "" : theme + "/";
     const suffix = small.matches ? "-small" : "";
-    art.data = prefix + "cat" + suffix + ".svg";
+    const full = theme === "oni" && !small.matches;
+    art.data = full ? "oni/scene.svg" : prefix + "cat" + suffix + ".svg";
     for (const img of document.querySelectorAll("main img")) {
       img.dataset.label ??= img.alt;
       img.alt = theme === "oni" ? img.dataset.project : img.dataset.label;
-      img.src = prefix + img.dataset.project + suffix + ".svg";
+      img.src = prefix + img.dataset.project + (full ? "-small" : suffix) + ".svg";
     }
   }
   window.addEventListener("hashchange",load);

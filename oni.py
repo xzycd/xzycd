@@ -1,83 +1,152 @@
 from base64 import b64encode
+from math import sin
 from pathlib import Path
 from random import Random
-from math import sin
 
 PAPER = "#f4dcc0"
 RED = "#ef3920"
 LINES = ("i write software.", "i pick locks.")
 BIO = " ".join(LINES)
+MASK = [
+    "  #             #  ",
+    " ##             ## ",
+    " ##             ## ",
+    " ###   #####   ### ",
+    "  ### ####### ###  ",
+    "  # ## ## ## ## #  ",
+    "   ### # # # ###   ",
+    "  ##  #######  ##  ",
+    "  ####  ###  ####  ",
+    " #    ##   ##    # ",
+    " ## #  #####  # ## ",
+    "  #### # # # ####  ",
+    "   ## ## # ## ##   ",
+    "   #  #######  #   ",
+    "    ##  ###  ##    ",
+    "    # #     # #    ",
+    "    # ####### #    ",
+    "     #       #     ",
+    "      #######      ",
+    "        ###        ",
+]
 
 
-def reveal():
+def reveal(top, bottom):
     rng = Random(736)
-    groups = [[] for _ in range(40)]
+    groups = [[] for _ in range(70)]
     sparks = [[] for _ in groups]
     for y in range(92):
         for x in range(92):
             rise = (91 - y + x * 0.38 + 6 * sin(x / 8)) / 130
-            frame = min(39, max(0, int(29 * rise + rng.random() * 11)))
-            groups[frame].append(f"M{x*8} {y*8}h9v9h-9Z")
-            if rng.random() < 0.18:
-                sparks[frame].append(f"M{x*8} {y*8}h8v8h-8Z")
-    paths = []
+            frame = min(69, max(0, int(53 * rise + rng.random() * 17)))
+            if top - 9 <= y * 8 < bottom:
+                groups[frame].append(f"M{x*8} {y*8}h9v9h-9Z")
+            if rng.random() < 0.14 and top - 16 <= y * 8 < bottom + 144:
+                sparks[frame].append(f"M{x*8} {y*8}h7v7h-7Z")
+    paths, dust, css = [], [], []
     for i, parts in enumerate(groups):
-        paths.append(f'<path style="animation-delay:{i*48}ms" d="{"".join(parts)}"/>')
-    for i, parts in enumerate(sparks):
-        color = PAPER if i % 5 == 0 else RED
-        dx, dy = rng.randrange(-8, 9) * 8, rng.randrange(6, 23) * 8
-        paths.append(
-            f'<path class="spark" fill="{color}" style="animation-delay:{i*48}ms;--x:{dx}px;--y:-{dy}px" d="{"".join(parts)}"/>'
-        )
-    return '<g class="intro">' + "".join(paths) + "</g>"
+        start = (i + 1) * 4.2 / 70
+        end = 9.2 + (69 - i) * 2.4 / 69
+        if parts:
+            paths.append(f'<path style="animation-name:p{i}" d="{"".join(parts)}"/>')
+            css.append(
+                f"@keyframes p{i}{{0%,100%{{opacity:1}}{start/12:.5%}{{opacity:0}}{end/12:.5%}{{opacity:1}}}}"
+            )
+        dx, dy = rng.randrange(-8, 9) * 8, rng.randrange(6, 19) * 8
+        if sparks[i]:
+            color = PAPER if i % 5 == 0 else RED
+            dust.append(
+                f'<path class="spark" fill="{color}" style="animation-name:s{i};--x:{dx}px;--y:-{dy}px" d="{"".join(sparks[i])}"/>'
+            )
+            key = ""
+            for t in (start - 0.36, end):
+                if t >= 0:
+                    key += f"{t/12:.5%}{{opacity:0;transform:none}}{(t+.04)/12:.5%}{{opacity:1;transform:none}}{(t+.36)/12:.5%}{{opacity:0;transform:translate(var(--x),var(--y))}}"
+            css.append(f"@keyframes s{i}{{0%,100%{{opacity:0}}{key}}}")
+    return '<g class="intro">' + "".join(paths + dust) + "</g>", CSS + "".join(css)
 
 
-def portrait(narrow):
-    data = b64encode(Path("art/oni.jpg").read_bytes()).decode()
-    mark = Path("art/wordmark.path").read_text().strip()
-    x, y = (0, 0) if narrow else (864, 0)
-    label = (
-        "translate(32 890) scale(.56)" if narrow else "translate(78 378) scale(1.19)"
+def signature(pixels):
+    mask = "".join(
+        f"M{x} {y}h1v1h-1Z"
+        for y, row in enumerate(MASK)
+        for x, v in enumerate(row)
+        if v == "#"
     )
-    left, top, gap = (392, 842, 51) if narrow else (85, 545, 55)
     bio = "".join(
-        f'<text x="{left}" y="{top+i*gap}">{line}</text>'
-        for i, line in enumerate(LINES)
-    )
-    star = (
-        ""
-        if narrow
-        else f'<path transform="translate(121 121)" fill="{RED}" d="M0 -52L7 -10L31 -31L10 -7L52 0L10 7L31 31L7 10L0 52L-7 10L-31 31L-10 7L-52 0L-10 -7L-31 -31L-7 -10Z"/>'
+        f'<text x="0" y="{164+i*48}">{line}</text>' for i, line in enumerate(LINES)
     )
     return f"""
-{star}
-<path transform="{label}" fill="{PAPER}" d="{mark}"/>
-<g fill="{PAPER}" font-size="{38 if narrow else 44}">{bio}</g>
-<svg x="{x}" y="{y}" width="736" height="736">
-<image width="736" height="736" xlink:href="data:image/jpeg;base64,{data}"/>
-{reveal()}
-</svg>"""
+<path fill="{RED}" transform="scale(4)" d="{mask}"/>
+<g transform="translate(104 6)" fill="{PAPER}">{pixels('xzycd',8,1)}</g>
+<path fill="{RED}" d="M354 8h26v58h-26Z"/>
+<g fill="{PAPER}" font-size="37">{bio}</g>"""
 
 
-def project(name, narrow):
-    width = 736 if narrow else 1600
-    pad = 50 if narrow else 80
+def branch(pixels):
+    bloom = '<path fill="#dc2516" d="M-5 -16h10v10h-10ZM-16 -5h10v10h-10ZM6 -5h10v10H6ZM-5 6h10v10h-10Z"/><path fill="#ffb88c" d="M-2 -2h4v4h-4Z"/>'
+    flowers = "".join(
+        f'<g transform="translate({x} {y}) scale({k})">{bloom}</g>'
+        for x, y, k in [
+            (108, 28, 1),
+            (82, 50, 0.48),
+            (34, 63, 0.56),
+            (149, 68, 0.4),
+            (98, 179, 1.05),
+            (56, 200, 0.38),
+        ]
+    )
+    links = ""
+    for i, name in enumerate(("hemlock", "gatecrash")):
+        links += f'<g transform="translate(210 {72+94*i})" fill="{PAPER}">{pixels(name,5)}<path transform="translate({len(name)*30+15} 10)" fill="{RED}" d="M0 20h5v-5h5v-5h5V5H5V0H25V20H20V10H15V15H10V20H5V25H0Z"/></g>'
     return f"""
-<path stroke="#51352a" stroke-width="2" d="M{pad} 1H{width-pad}"/>
-<text style="font-family:Georgia,'Times New Roman',serif;font-style:italic;letter-spacing:-1.6px" x="{pad}" y="74" font-size="56" fill="{PAPER}">{name}</text>
-<path transform="translate({width-pad-34} 40)" d="M0 32L32 0M3 0H32V29" stroke="{RED}" stroke-width="5" fill="none"/>"""
+<g fill="none" stroke="#99765d" stroke-width="5">
+<path d="M0 244L40 204V147L68 119V74L104 38M68 100L34 66"/>
+<path stroke="#e5bc93" stroke-width="3" d="M67 119H120L151 88H196M40 204L65 179H145L156 182H196M122 116L148 71"/>
+</g>{flowers}{links}"""
+
+
+def render(svg, pixels, narrow):
+    data = b64encode(Path("art/oni.jpg").read_bytes()).decode()
+    files = {}
+    rows = [
+        ("cat", 0, 488),
+        ("hemlock", 488, 132),
+        ("gatecrash", 620, 116),
+    ]
+    if not narrow:
+        rows.append(("scene", 0, 736))
+    for name, top, height in rows:
+        body, css = "", ""
+        if narrow:
+            width = 736
+            height = 1024 if name == "cat" else 150
+            x = 0
+        else:
+            width = 1376
+            x = 640
+        if not narrow or name == "cat":
+            cover, css = reveal(top, top + height)
+            body = f'<svg x="{x}" width="736" height="736"><image width="736" height="736" xlink:href="data:image/jpeg;base64,{data}"/>{cover}</svg>'
+        if name in ("cat", "scene"):
+            pos = "48 778" if narrow else "76 127"
+            body += f'<g transform="translate({pos})">{signature(pixels)}</g>'
+        if name != "cat":
+            pos = (
+                f"translate(38 {top+(0 if name=='hemlock' else -150)}) scale(1.24)"
+                if narrow
+                else "translate(32 488)"
+            )
+            body += f'<g transform="{pos}">{branch(pixels)}</g>'
+        title = f"xzycd. {BIO}" if name in ("cat", "scene") else name
+        files[name] = svg(
+            width, height, title, f'<g transform="translate(0 -{top})">{body}</g>', css
+        )
+    return files
 
 
 CSS = """
-text{font-family:"Helvetica Neue",Arial,sans-serif;letter-spacing:-1.4px}
-.intro path{animation:uncover 48ms step-end both}
-.intro .spark{animation:lift 384ms steps(8) both}
-@keyframes lift{
-  0%{opacity:0;transform:translateY(12px)}
-  12%{opacity:1;transform:translateY(0)}
-  55%{opacity:.85}
-  100%{opacity:0;transform:translate(var(--x),var(--y))}
-}
-@keyframes uncover{from{opacity:1}to{opacity:0}}
+.intro path{animation:12s step-end infinite}
+.intro .spark{animation-timing-function:steps(8)}
 @media(prefers-reduced-motion:reduce){.intro{display:none}}
 """
