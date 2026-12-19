@@ -1,4 +1,4 @@
-"""A four-layer pixel skyline and a hand-drawn running cycle."""
+"""A Baltic harbor and a hand-drawn running cycle."""
 
 from random import Random
 
@@ -86,7 +86,7 @@ def cat():
 <g id="body">{sprite(BODY)}</g>
 </defs>
 <g class="dash">
-<g transform="translate(390 314) scale(11)" shape-rendering="crispEdges" fill="none" stroke-linecap="square" stroke-linejoin="miter">
+<g transform="translate(342 314) scale(11)" shape-rendering="crispEdges" fill="none" stroke-linecap="square" stroke-linejoin="miter">
 <g class="tail">
 <path stroke="{INK}" stroke-width="6" d="M3 2H-2V1H-5V-2H-8V-4H-13V-3H-15"/>
 <path stroke="{SLATE}" stroke-width="4" d="M3 2H-2V1H-5V-2H-8V-4H-13V-3H-15"/>
@@ -99,54 +99,73 @@ def cat():
 </g>"""
 
 
-def skyline(rng, distant):
-    x, buildings, lights = 0, [], []
-    color, window = ("#101319", "#303b4b") if distant else ("#030406", "#3e4c5d")
-    while x < 1000:
-        width = min(rng.randrange(6, 15) * 8, 1000 - x)
-        y = rng.randrange(19 if distant else 31, 47) * 8
-        buildings.append(f"M{x} 450V{y}h{width}V450Z")
-        if rng.random() < 0.55:
-            buildings.append(f"M{x+8} {y}v-20h24v20ZM{x+12} {y-20}v-40h4v40Z")
-        for floor in range(y + 16, 429, 22):
-            for col in range(x + 10, x + width - 11, 16):
-                if rng.random() < 0.36:
-                    lights.append(f"M{col} {floor}h7v10h-7Z")
-        x += width
-    layer = "far" if distant else "near"
-    return f"""<g class="{layer}"><g id="{layer}">
-<path fill="{color}" d="{"".join(buildings)}"/>
-<path fill="{window}" d="{"".join(lights)}"/>
-</g><use xlink:href="#{layer}" x="1000"/></g>"""
+def water(rng):
+    layers = []
+    for i, color in enumerate(("#101c2a", "#243345", "#465970", "#859bb6", "#d0e3ff")):
+        paths = []
+        for _ in range((64, 39, 50, 29, 13)[i]):
+            y = rng.randrange(252, 438, 4)
+            spread = (y - 245) // 2 + 38
+            x = (
+                rng.randrange(80, 980)
+                if i < 2
+                else 735 + rng.randrange(-spread, spread)
+            )
+            w = rng.randrange(2, 15 if i < 3 else 8) * 5
+            paths.append(f"M{x} {y}h{w}v{rng.choice((3,4,5))}h-{w}Z")
+        layers.append(
+            f'<path class="tide" fill="{color}" style="animation-delay:-{i*1.7}s" d="{"".join(paths)}"/>'
+        )
+    return "".join(layers)
 
 
-def rooftop(clock):
+def coast():
     rng = Random(999)
     sky = "".join(
-        f'<path transform="translate({rng.randrange(85,975)} {rng.randrange(30,305)}) scale({rng.choice([.35,.55,1])})" fill="#9aafca" d="M-2 -8H2V-2H8V2H2V8H-2V2H-8V-2H-2Z"/>'
-        for _ in range(31)
+        f'<path transform="translate({rng.randrange(110,975)} {rng.randrange(24,192)}) scale({rng.choice([.35,.55,1])})" fill="#9aafca" d="M-2 -8H2V-2H8V2H2V8H-2V2H-8V-2H-2Z"/>'
+        for _ in range(17)
     )
     return f"""
 <defs>
-<clipPath id="city"><path d="M92 0H1000V650H120V600H96V454H116V440H138V349H110V232H92Z"/></clipPath>
-<pattern id="track" width="100" height="14" patternUnits="userSpaceOnUse">
-<path fill="#546378" d="M0 0h60v6H0ZM75 0h12v6H75Z"/></pattern>
+<clipPath id="sea"><path d="M92 0H1000V568H90V435H142V345H113V296H148V239H92Z"/></clipPath>
+<pattern id="track" width="160" height="56" patternUnits="userSpaceOnUse">
+<path fill="#26313d" d="M0 0h150v7H0ZM14 13h58v4H14Zm92 9h37v6h-37Z"/>
+<path fill="#121921" d="M0 21h49v9h24v10H36v6H8v-9H0ZM86 10h14v22h37v9H94v-4h-8Z"/>
+</pattern>
+<g id="crane">
+<path fill="#273342" d="M0 0v-7h4v-22h-6v-8h14v-7h7v7h7v9h-5V0h-6v-20h-5V0Z"/>
+<path d="M-9 -40h31l42 -24M3 -38l14 -25 4 25M17 -62l47 -2M58 -60v31" stroke="#33465b" stroke-width="3" fill="none"/>
+<path fill="{EMBER}" d="M14 -66h6v5h-6ZM55 -30h5v5h-5Z"/>
+</g>
 </defs>
-<g clip-path="url(#city)">
+<g clip-path="url(#sea)">
 {sky}
 <path class="meteor" stroke="{EMBER}" stroke-width="5" d="M390 46l-80 42"/>
-<g transform="translate(532 51) scale(10)">
+<g transform="translate(639 34) scale(7)">
 <path fill="#dae5f4" d="M10 0h10v1h3v1h2v2h2v2h1v2h1v3h1v8h-1v3h-1v2h-2v2h-2v2h-3v1h-3v1h-7v-1H8v-1H6v-2H4v-2H2v-3H1v-3H0v-7h1V8h1V6h2V4h2V2h2V1h2Z"/>
 <path fill="#b0c3d8" d="M1 12h2V8h2V6h3V4h5V3h6V2h-8v1H8v1H6v2H4v2H3v3H1ZM23 7h3v2h-3ZM15 5h4v1h-4ZM25 12h3v4h-3ZM9 8h2v2H9Z"/>
 </g>
-{skyline(rng,True)}
-{skyline(rng,False)}
-<path d="M0 438H1000v17H0Z" fill="#303a47"/>
-<path class="track" d="M0 447H1200v12H0Z" fill="url(#track)"/>
-<path d="M0 465H1000v172H0Z" fill="#000000"/>
-<path d="M0 472H335M760 472H1000M0 617H335M760 617H1000" stroke="#13171c" stroke-width="6"/>
-<path fill="#242c37" d="M173 503h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173Zm0 20h104v8H173ZM808 501h13v88h-13Zm26 0h13v88h-13Zm26 0h13v88h-13Z"/>
-<path d="M335 469H760V630H335Z" stroke="#344052" stroke-width="6"/>
-<g transform="translate(-595 143)">{clock}</g>
+<path fill="#192532" d="M480 204h242v5H480Zm310-25h141v5H790Zm-30 41h93v5h-93Z"/>
+<path fill="#060d15" d="M0 242H1000V438H0Z"/>
+<path fill="#39495c" d="M0 242H1000v4H0Z"/>
+{water(rng)}
+<g class="harbor">
+<use xlink:href="#crane" transform="translate(194 238) scale(1.38)"/>
+<use xlink:href="#crane" transform="translate(289 238) scale(1.1)"/>
+<use xlink:href="#crane" transform="translate(365 238) scale(.8)"/>
+<path fill="#161f2b" d="M120 226h57v-6h49v12h130v-8h41v8h64v5h55v11H120Z"/>
+<path fill="{EMBER}" d="M176 234h20v4h-20Zm53 0h9v4h-9Zm41 0h27v4h-27Zm64 0h9v4h-9Zm69 0h11v4h-11Z"/>
+</g>
+<path fill="#202c39" d="M833 253v-5h28v-6h24v-6h23v-6h55v8h37v15Z"/>
+<g transform="translate(920 131)">
+<path fill="#abb9ca" d="M4 23h21v39h4v39H0V61h4Z"/>
+<path fill="#cc3b17" d="M4 41h21v20H4ZM0 81h29v20H0Z"/>
+<path fill="#465769" d="M-4 18h37v7H-4ZM0 -4h5v-6h6v-7h7v7h6v6h5v6H0Z"/>
+<path fill="{EMBER}" d="M3 3h22v13H3Z"/>
+<path fill="#ffcf9f" d="M10 5h9v9h-9Z"/>
+</g>
+<path class="tide" fill="#c94b22" d="M921 265h25v4h-25Zm-12 17h17v4h-17Zm12 8h36v4h-36Zm4 19h12v5h-12Zm-6 28h23v4h-23Z"/>
+<path d="M0 438H1000v11H0Z" fill="#455162"/>
+<path class="track" d="M0 448H1200v51H0Z" fill="url(#track)"/>
 {cat()}
 </g>"""

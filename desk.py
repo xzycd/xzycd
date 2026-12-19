@@ -1,10 +1,9 @@
-"""Build the profile SVGs and the full-screen clock with Python 3.10+."""
+"""Build the profile SVGs and the interactive page with Python 3.10+."""
 
 from base64 import b64encode
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
-from zoneinfo import ZoneInfo
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -83,16 +82,6 @@ text {{font-family:Menlo,Consolas,'Liberation Mono',monospace}}
 
 # Each byte is one row of a five-column glyph.
 GLYPHS = {
-    "0": "0e11111111110e",
-    "1": "040c040404040e",
-    "2": "0e11010204081f",
-    "3": "1e01010e01011e",
-    "4": "02060a121f0202",
-    "5": "1f10101e01011e",
-    "6": "0708101e11110e",
-    "7": "1f010204080808",
-    "8": "0e11110e11110e",
-    "9": "0e11110f01021c",
     "h": "10101e11111111",
     "e": "00000e111f100e",
     "m": "00001a15151515",
@@ -194,28 +183,9 @@ def lettering(running):
     )
 
 
-def monitor(now):
-    digits = "".join(f'<g id="digit{i}">{pixels(str(i), 8)}</g>' for i in range(10))
-    stamp = now.strftime("%H:%M")
-    reading = "".join(
-        f'<use class="digit" x="{x}" xlink:href="#digit{v}"/>'
-        for x, v in zip([1033, 1084, 1162, 1213], stamp.replace(":", ""))
-    )
-    return f"""
-<defs>{digits}</defs>
-<path d="M1045 342H1264V435H1240V477H1068V436H1030V368H1045Z"/>
-<g fill="{PINK}" transform="translate(0 373)">
-{reading}
-<path d="M1138 12h10v10h-10ZM1138 36h10v10h-10Z"/>
-</g>
-<g fill="#ffc1d2" text-anchor="middle" font-size="25" letter-spacing="3">
-<text id="sync" x="1147" y="357">SYNCED</text>
-<text x="1147" y="465">VILNIUS</text></g>"""
-
-
-def scene(total, days, now, narrow, running):
+def scene(total, days, narrow, running):
     width, height = (1000, 1130) if narrow else (1672, 680)
-    title = f"xzycd. {total:,} contributions in the past year. Synced at {now:%H:%M} in Vilnius."
+    title = f"xzycd. {total:,} contributions in the past year."
     mark = "translate(-40 -155)" if narrow else "translate(0 -61)"
     desk = "translate(-672 451)" if narrow else ""
     stats = "translate(48 355) scale(1.22)" if narrow else "translate(91 431)"
@@ -223,11 +193,11 @@ def scene(total, days, now, narrow, running):
     if running:
         return svg(
             width,
-            height,
+            height - 80,
             title,
             f"""
 <g transform="{mark}">{lettering(True)}</g>
-<g transform="{desk} translate(672 0)">{runner.rooftop(monitor(now))}</g>
+<g transform="{desk} translate(672 59)">{runner.coast()}</g>
 <g transform="{stats}">{activity(total, days)}</g>""",
             css + Path("runner.css").read_text(),
         )
@@ -259,7 +229,13 @@ def scene(total, days, now, narrow, running):
 <path class="vapor" d="M896 438v-9h7v-12h-9v-7h-9v-12h10v-8h8v-9"/>
 <path class="vapor second" d="M921 442v-8h8v-9h-7v-7h-6v-8h5"/>
 </g>
-{monitor(now)}
+<path d="M1045 342H1264V435H1240V477H1068V436H1030V368H1045Z"/>
+<g transform="translate(1048 360)" fill="{PINK}">
+<path d="M0 5h8v8h8v8h8v8h-8v8H8v8H0v-9h8v-8h8v-6H8v-8H0Z"/>
+<g transform="translate(47 -5)">{pixels("cat", 7, 1)}</g>
+<path d="M175 37h30v8h-30Z"/>
+<text x="100" y="106" text-anchor="middle" font-size="54" fill="{CREAM}">=^.^=</text>
+</g>
 <g class="nap" fill="#fbead7">
 <path d="M1064 220h32v18h-32ZM1143 220h38v18h-38Z"/>
 <path fill="#30202a" d="M1066 225h5v4h18v-4h5v7h-5v2h-18v-2h-5ZM1146 225h5v4h21v-4h5v7h-5v2h-21v-2h-5Z"/>
@@ -273,20 +249,20 @@ def scene(total, days, now, narrow, running):
     )
 
 
-def build(source, now):
+def build(source):
     total, days = Calendar().read(source)
-    print(f"{total:,} contributions, last 28 days {days}, {now.isoformat()}")
+    print(f"{total:,} contributions, last 28 days {days}")
     for running in (False, True):
-        render(total, days, now, running)
+        render(total, days, running)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 
 
-def render(total, days, now, running):
+def render(total, days, running):
     dest = OUT / "runner" if running else OUT
     dest.mkdir(parents=True, exist_ok=True)
     for narrow in (False, True):
         suffix = "-small" if narrow else ""
-        files = {"cat": scene(total, days, now, narrow, running)}
+        files = {"cat": scene(total, days, narrow, running)}
         files.update({name: project(name, narrow, running) for name in PROJECTS})
         for name, image in files.items():
             if running:
@@ -296,7 +272,6 @@ def render(total, days, now, running):
                     ("#ffd7d9", "#ffad82"),
                     ("#ead5da", "#bbc5d4"),
                     ("#ecd7da", "#bbc5d4"),
-                    ("#ffc1d2", "#ffad82"),
                     ("#c37a95", "#bd431b"),
                     ("#523444", "#2e3138"),
                 ]:
@@ -311,4 +286,4 @@ def render(total, days, now, running):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).read_text(), datetime.now(ZoneInfo("Europe/Vilnius")))
+    build(Path(sys.argv[1]).read_text())

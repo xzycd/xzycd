@@ -1,4 +1,4 @@
-"""Change only the clock link and artwork URLs in the profile README."""
+"""Change only the preview link and artwork URLs in the profile README."""
 
 from pathlib import Path
 import re
@@ -23,7 +23,7 @@ def select(readme, theme):
     )
     if links != 1 or images != 12:
         raise ValueError(
-            f"Expected one clock link and 12 image URLs, found {links} and {images}"
+            f"Expected one preview link and 12 image URLs, found {links} and {images}"
         )
     return text
 
