@@ -7,20 +7,21 @@
   body{margin:0;background:#000;color:#ffeedc;display:grid;place-items:center;min-height:100svh}
   main{width:min(100%,1180px,154svh)}
   :root{--accent:#ff91b5}
-  :root[data-theme=runner]{--accent:#5affc7}
+  :root[data-theme=runner]{--accent:#ff521b}
   nav{margin:10px 5% 0;display:flex;gap:24px}
   nav a{width:auto;display:inline-flex;align-items:center;gap:8px;min-height:44px;
         font:15px Menlo,Consolas,monospace;text-decoration:none;color:#98a1ac}
   nav a::before{content:"";width:10px;height:10px;background:var(--ink)}
-  nav a:first-child{--ink:#5affc7}
+  nav a:first-child{--ink:#ff521b}
   nav a:last-child{--ink:#ff91b5}
   nav a[aria-current],nav a:hover{color:#fff}
   nav a[aria-current]::before{box-shadow:0 0 0 2px black,0 0 0 3px var(--ink)}
   a,button,img,object{display:block;width:100%;padding:0;border:0;background:#000}
   button{position:relative;cursor:pointer}
   object{pointer-events:none;aspect-ratio:1672/680}
+  :root[data-theme=runner] object{aspect-ratio:1672/600}
   :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-  @media(max-width:650px){object{aspect-ratio:1000/1130}}
+  @media(max-width:650px){object{aspect-ratio:1000/1130}:root[data-theme=runner] object{aspect-ratio:1000/1050}}
 </style>
 <main>
   <button aria-label="Pet the cat">
@@ -35,17 +36,6 @@
   const pet = document.querySelector("button");
   const themes = document.querySelectorAll("nav a");
   const small = matchMedia("(max-width:650px)");
-  const time = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Vilnius",hour:"2-digit",minute:"2-digit",second:"2-digit"});
-  function tick() {
-    const doc = art.contentDocument;
-    if (!doc?.getElementById("sync")) return;
-    const now = time.format(new Date());
-    doc.getElementById("sync").textContent = now.slice(-2) + " SEC";
-    const digits = now.replaceAll(":", "");
-    doc.querySelectorAll(".digit").forEach((el,i) => el.setAttributeNS("http://www.w3.org/1999/xlink","xlink:href","#digit"+digits[i]));
-    const action = document.documentElement.dataset.theme === "runner" ? "Make the cat jump." : "Pet the cat.";
-    pet.setAttribute("aria-label", doc.querySelector("title").textContent.split(" Synced")[0] + " " + now.slice(0,5) + " in Vilnius. " + action);
-  }
   let timeout;
   pet.onclick = () => {
     const cat = art.contentDocument?.documentElement;
@@ -71,10 +61,13 @@
     }
   }
   window.addEventListener("hashchange",load);
-  art.onload = tick;
+  art.onload = () => {
+    const title = art.contentDocument?.querySelector("title")?.textContent || "xzycd.";
+    const action = document.documentElement.dataset.theme === "runner" ? "Make the cat jump." : "Pet the cat.";
+    pet.setAttribute("aria-label", title + " " + action);
+  };
   load();
   small.onchange = load;
-  setInterval(tick, 1000);
   setInterval(load, 30 * 60 * 1000);
 </script>
 </html>
