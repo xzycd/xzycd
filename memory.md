@@ -4,7 +4,7 @@
 
 ## Switch themes
 
-[Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. [oni.py](oni.py) reveals it over two seconds, with a warm italic wordmark, black ground and vermilion accents. Tap to replay. Keep the two links lowercase and bare. Edit LINES there and run `python3 theme.py oni` to sync the alt text. No clock or stats on Oni.
+[Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. [oni.py](oni.py) reveals it over two seconds, with a warm italic wordmark, rising pixel fragments, sans serif bio, black ground and vermilion accents. Tap to replay. Keep the two links lowercase and bare. Edit LINES there and run `python3 theme.py oni` to sync the alt text. No clock, stats or terminal type on Oni. GitHub blocks force pushes and deletion on main and backup/iris. Keep normal pushes available to the theme workflow.
 
 [Runner](https://xzycd.github.io/xzycd/#runner) runs along a breakwater inspired by Klaipėda. Keep the sea dark, with cold moonlight and a hot orange scarf. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The links under the projects change the preview for that visitor.
 
