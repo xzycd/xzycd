@@ -5,8 +5,6 @@ from random import Random
 
 PAPER = "#f4dcc0"
 RED = "#ef3920"
-LINES = ("i write software.", "i pick locks.")
-BIO = " ".join(LINES)
 MASK = [
     "  #             #  ",
     " ##             ## ",
@@ -66,21 +64,24 @@ def reveal(top, bottom):
     return '<g class="intro">' + "".join(paths + dust) + "</g>", CSS + "".join(css)
 
 
-def signature(pixels):
+def signature(pixels, total):
     mask = "".join(
         f"M{x} {y}h1v1h-1Z"
         for y, row in enumerate(MASK)
         for x, v in enumerate(row)
         if v == "#"
     )
-    bio = "".join(
-        f'<text x="0" y="{164+i*48}">{line}</text>' for i, line in enumerate(LINES)
-    )
+    count = f"{total:,}"
+    scale = min(1, 504 / (24 * (len(count) + 14)))
     return f"""
 <path fill="{RED}" transform="scale(4)" d="{mask}"/>
 <g transform="translate(104 6)" fill="{PAPER}">{pixels('xzycd',8,1)}</g>
 <path fill="{RED}" d="M354 8h26v58h-26Z"/>
-<g fill="{PAPER}" font-size="37">{bio}</g>"""
+<g transform="translate(0 136) scale({scale})">
+<g fill="#ff5436">{pixels(count,4,1)}</g>
+<g fill="{PAPER}" transform="translate({24*(len(count)+1)} 0)">{pixels('contributions',4)}</g>
+<g fill="#ccaa90" transform="translate(0 48)">{pixels('in the past year',4)}</g>
+</g>"""
 
 
 def branch(pixels):
@@ -106,7 +107,7 @@ def branch(pixels):
 </g>{flowers}{links}"""
 
 
-def render(svg, pixels, narrow):
+def render(svg, pixels, narrow, total):
     data = b64encode(Path("art/oni.jpg").read_bytes()).decode()
     files = {}
     rows = [
@@ -130,7 +131,7 @@ def render(svg, pixels, narrow):
             body = f'<svg x="{x}" width="736" height="736"><image width="736" height="736" xlink:href="data:image/jpeg;base64,{data}"/>{cover}</svg>'
         if name in ("cat", "scene"):
             pos = "48 778" if narrow else "76 127"
-            body += f'<g transform="translate({pos})">{signature(pixels)}</g>'
+            body += f'<g transform="translate({pos})">{signature(pixels, total)}</g>'
         if name != "cat":
             pos = (
                 f"translate(38 {top+(0 if name=='hemlock' else -150)}) scale(1.24)"
@@ -138,7 +139,11 @@ def render(svg, pixels, narrow):
                 else "translate(32 488)"
             )
             body += f'<g transform="{pos}">{branch(pixels)}</g>'
-        title = f"xzycd. {BIO}" if name in ("cat", "scene") else name
+        title = (
+            f"xzycd. {total:,} contributions in the past year."
+            if name in ("cat", "scene")
+            else name
+        )
         files[name] = svg(
             width, height, title, f'<g transform="translate(0 -{top})">{body}</g>', css
         )
