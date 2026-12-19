@@ -83,6 +83,23 @@ text {{font-family:Menlo,Consolas,'Liberation Mono',monospace}}
 
 # Each byte is one row of a five-column glyph.
 GLYPHS = {
+    "0": "0e11131519110e",
+    "1": "040c040404040e",
+    "2": "0e11010204081f",
+    "3": "1e01010e01011e",
+    "4": "02060a121f0202",
+    "5": "1f10101e01011e",
+    "6": "0e10101e11110e",
+    "7": "1f010204080808",
+    "8": "0e11110e11110e",
+    "9": "0e11110f01010e",
+    ",": "0000000000060604",
+    " ": "",
+    "n": "00001e11111111",
+    "i": "04000c0404040e",
+    "b": "10101e1111111e",
+    "u": "0000111111110f",
+    "p": "00001e11111e1010",
     "h": "10101e11111111",
     "e": "00000e111f100e",
     "m": "00001a15151515",
@@ -258,7 +275,7 @@ def build(source):
     dest = OUT / "oni"
     dest.mkdir(exist_ok=True)
     for narrow in (False, True):
-        files = oni.render(svg, pixels, narrow)
+        files = oni.render(svg, pixels, narrow, total)
         write_images(dest, "-small" if narrow else "", files)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 

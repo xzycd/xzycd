@@ -4,7 +4,7 @@
 
 ## Switch themes
 
-[Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. [oni.py](oni.py) builds it in 4.2 seconds, holds for five, then scatters it completely in a 12-second loop. Match the local mockup `../oni-concept.png` with a small terminal handle, red mask and flowering branch. GitHub needs three horizontal slices for separate links. The desktop preview uses one scene with link overlays. Tap to replay. Keep the two links lowercase and bare. Edit LINES there and run `python3 theme.py oni` to sync the alt text. No clock or stats on Oni. GitHub blocks force pushes and deletion on main and backup/iris. Keep normal pushes available to the theme workflow.
+[Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. [oni.py](oni.py) builds it in 4.2 seconds, holds for five, then scatters it completely in a 12-second loop. Match the local mockup `../oni-concept.png` with a small terminal handle, red mask and flowering branch. GitHub needs three horizontal slices for separate links. The desktop preview uses one scene with link overlays. Tap to replay. Keep the two links lowercase and bare. Show the rolling annual contribution count under the handle. The bio lives on GitHub. Keep the clock and chart off Oni. GitHub blocks force pushes and deletion on main and backup/iris. Keep normal pushes available to the theme workflow.
 
 [Runner](https://xzycd.github.io/xzycd/#runner) runs along a breakwater inspired by Klaipėda. Keep the sea dark, with cold moonlight and a hot orange scarf. [Sakura](https://xzycd.github.io/xzycd/#sakura) has a sleeping tabby and rose petals. Tap the cat to interact. The links under the projects change the preview for that visitor.
 
@@ -22,6 +22,6 @@ python3 desk.py calendar.html
 python3 -m http.server --directory public 8000
 ```
 
-GitHub Actions checks the public calendar at minutes 17 and 47 each hour and on pushes to main. On the cat themes the total matches the profile's past year. Each bar represents one of the last 28 days, newest on the right. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
+GitHub Actions checks the public calendar at minutes 17 and 47 each hour and on pushes to main. All three themes use the public annual total. On the cat themes each bar represents one of the last 28 days, newest on the right. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
 
 Check both layouts at 340 and 825 px, including reduced motion. Test the links and both cats. Night Bloom is preserved at [8cda354](https://github.com/xzycd/xzycd/tree/8cda354). The [eye](https://github.com/xzycd/xzycd/tree/backup/iris) stays a backup.

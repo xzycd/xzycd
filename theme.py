@@ -4,15 +4,13 @@ from pathlib import Path
 import re
 import sys
 
-from oni import BIO
-
 SITE = "https://xzycd.github.io/xzycd/"
 
 
 def select(readme, theme):
     if theme not in ("runner", "sakura", "oni"):
         raise ValueError(f"Unknown profile theme {theme!r}")
-    readme = readme.replace('.svg?v=loop"', '.svg"')
+    readme = re.sub(r'\.svg\?v=(?:loop|count)"', '.svg"', readme)
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
         rf'href="{re.escape(SITE)}(?:#(?:runner|sakura|oni))?"',
@@ -29,7 +27,11 @@ def select(readme, theme):
             f"Expected one preview link and 12 image URLs, found {links} and {images}"
         )
     labels = (
-        [f"xzycd. {BIO} Pixel portrait with an oni mask.", "hemlock", "gatecrash"]
+        [
+            "xzycd. Contributions in the past year and a pixel portrait with an oni mask.",
+            "hemlock",
+            "gatecrash",
+        ]
         if theme == "oni"
         else [
             "xzycd. My terminal cat and recent GitHub activity. Open the interactive scene.",
@@ -39,7 +41,7 @@ def select(readme, theme):
     )
     for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
         text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
-    return text.replace('.svg"', '.svg?v=loop"') if theme == "oni" else text
+    return text.replace('.svg"', '.svg?v=count"') if theme == "oni" else text
 
 
 if __name__ == "__main__":
