@@ -253,6 +253,11 @@ def build(source, now):
         for name, image in files.items():
             ET.fromstring(image)
             (OUT / f"{name}{suffix}.svg").write_text(image)
+            still = image.replace(
+                "</style>",
+                "*{animation:none!important}.intro{display:none!important}</style>",
+            )
+            (OUT / f"{name}{suffix}-still.svg").write_text(still)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 
 

@@ -24,7 +24,7 @@ jobs:
           curl --retry 3 --fail --silent --show-error --location \
             https://github.com/users/xzycd/contributions -o calendar.html
           python3 desk.py calendar.html
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: public
 
@@ -38,5 +38,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@v4
+      - uses: actions/deploy-pages@v5
         id: deploy
