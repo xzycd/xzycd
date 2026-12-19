@@ -1,0 +1,24 @@
+.far{animation:drift 27s linear infinite}
+.near{animation:drift 11s linear infinite}
+@keyframes drift{to{transform:translateX(-1000px)}}
+.track{animation:scroll .3s linear infinite}
+@keyframes scroll{to{transform:translateX(-100px)}}
+.meteor{animation:shoot 8s linear infinite;opacity:0}
+@keyframes shoot{
+  6%{opacity:0;transform:translate(80px,-42px)}
+  9%{opacity:1}
+  16%,100%{opacity:0;transform:translate(-260px,137px)}
+}
+.pose{opacity:0;animation:run .56s step-end infinite}
+.p0{opacity:1}
+@keyframes run{0%{opacity:1}12.5%,100%{opacity:0}}
+.tail{animation:sweep .56s steps(3) infinite}
+@keyframes sweep{0%,100%{transform:translateY(-3px)}45%{transform:translateY(0)}}
+.scarf{animation:flap .56s steps(2) infinite}
+@keyframes flap{0%,100%{transform:translateY(-1px)}50%{transform:translateY(1px)}}
+.purr .dash{animation:jump .75s ease-out}
+@keyframes jump{
+  0%,100%{transform:none}
+  45%{transform:translate(34px,-136px);animation-timing-function:ease-in}
+}
+@media (prefers-reduced-motion:reduce){.purr .dash{transform:translateY(-33px)}}

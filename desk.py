@@ -9,6 +9,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+import runner
+
 OUT = Path("public")
 PINK = "#ff91b5"
 CREAM = "#ffeedc"
@@ -103,6 +105,10 @@ GLYPHS = {
     "t": "08081e08080806",
     "r": "00001619101010",
     "s": "00000f100e011e",
+    "x": "0000110a040a11",
+    "z": "00001f0204081f",
+    "y": "00001111110f010e",
+    "d": "01010f1111110f",
     "♥": "000a1f1f0e0400",
 }
 
@@ -119,7 +125,7 @@ def pixels(word, unit, weight=0):
     return f'<path d="{"".join(cells)}"/>'
 
 
-def project(name, narrow):
+def project(name, narrow, running):
     width, height = (1000, 200) if narrow else (1672, 128)
     desc_x, desc_y = (148, 154) if narrow else (638, 81)
     icon = (
@@ -130,6 +136,8 @@ def project(name, narrow):
         else """<path fill-rule="evenodd" d="M0 4h1V3h1V2h4v1h1v2h6v2h-1v3h-2V7H9v2H7V8H6v1H2V8H1V7H0ZM2 4v3h3V4Z"/>
     <path fill="#ffd7d9" d="M2 2h3v1H2ZM7 5h6v1H7Z"/>"""
     )
+    if running and name == "hemlock":
+        icon = '<path fill-rule="evenodd" d="M1 3h2V2h2V1h3v1h2v1h2v7h-2v1H8v1H5v-1H3v-1H1ZM3 5v4h2v1h1V6ZM8 6v4h1V9h1V5ZM4 3v1h5V3Z"/>'
     x, y = (45, 62) if narrow else (86, 28)
     return svg(
         width,
@@ -160,17 +168,28 @@ def activity(total, days):
 <g transform="translate(0 78) scale(1 -1)">{"".join(bars)}</g>"""
 
 
-def lettering():
+def lettering(running):
+    source = "#word" if running else "#art"
+    word = (
+        (
+            f'<defs><g id="word" transform="translate(90 231) scale(.96 1)" fill="{runner.SILVER}">'
+            f'{pixels("xzycd", 21, 6)}<path fill="{runner.MINT}" d="M635 139h59v15h-59Z"/></g></defs>'
+        )
+        if running
+        else ""
+    )
+
     strips = []
     for j in range(10):
         y = 235 + j * 20
         strips.append(
             f"""<clipPath id="strip{j}"><rect x="80" y="{y}" width="690" height="20"/></clipPath>
-<g class="strip" style="animation-delay:{j*55}ms"><use xlink:href="#art" clip-path="url(#strip{j})"/></g>"""
+<g class="strip" style="animation-delay:{j*55}ms"><use xlink:href="{source}" clip-path="url(#strip{j})"/></g>"""
         )
     return (
-        '<clipPath id="mark"><rect x="80" y="235" width="690" height="201"/></clipPath>'
-        '<use class="settled" xlink:href="#art" clip-path="url(#mark)"/>'
+        word
+        + '<clipPath id="mark"><rect x="80" y="235" width="690" height="201"/></clipPath>'
+        f'<use class="settled" xlink:href="{source}" clip-path="url(#mark)"/>'
         '<g class="intro">' + "".join(strips) + "</g>"
     )
 
@@ -194,13 +213,25 @@ def monitor(now):
 <text x="1147" y="465">VILNIUS</text></g>"""
 
 
-def scene(total, days, now, narrow):
-    data = b64encode(Path("art/desk.webp").read_bytes()).decode()
+def scene(total, days, now, narrow, running):
     width, height = (1000, 1130) if narrow else (1672, 680)
     title = f"xzycd. {total:,} contributions in the past year. Synced at {now:%H:%M} in Vilnius."
     mark = "translate(-40 -155)" if narrow else "translate(0 -61)"
     desk = "translate(-672 451)" if narrow else ""
     stats = "translate(48 355) scale(1.22)" if narrow else "translate(91 431)"
+    css = Path("motion.css").read_text()
+    if running:
+        return svg(
+            width,
+            height,
+            title,
+            f"""
+<g transform="{mark}">{lettering(True)}</g>
+<g transform="{desk} translate(672 0)">{runner.rooftop(monitor(now))}</g>
+<g transform="{stats}">{activity(total, days)}</g>""",
+            css + Path("runner.css").read_text(),
+        )
+    data = b64encode(Path("art/desk.webp").read_bytes()).decode()
     corner = (
         '<use xlink:href="#art" clip-path="url(#sprig)" transform="translate(-171 0) scale(.7)"/>'
         if narrow
@@ -218,7 +249,7 @@ def scene(total, days, now, narrow):
 <clipPath id="sprig"><path d="M1280 0H1672V214H1480V175H1396V135H1280Z"/></clipPath>
 <path id="petal" fill="#ff99b9" d="M0 0h9v-5h10v8h-5v5H4v-3H0Z"/>
 </defs>
-<g transform="{mark}">{lettering()}</g>
+<g transform="{mark}">{lettering(False)}</g>
 
 {corner}
 <g transform="{desk}">
@@ -238,27 +269,45 @@ def scene(total, days, now, narrow):
 <g transform="translate(1124 100)" fill="{PINK}"><g id="love">{pixels("♥",8)}</g></g>
 </g>
 <g transform="{stats}">{activity(total,days)}</g>""",
-        Path("motion.css").read_text(),
+        css,
     )
 
 
 def build(source, now):
     total, days = Calendar().read(source)
     print(f"{total:,} contributions, last 28 days {days}, {now.isoformat()}")
-    OUT.mkdir(exist_ok=True)
+    for running in (False, True):
+        render(total, days, now, running)
+    (OUT / "index.html").write_text(Path("index.html").read_text())
+
+
+def render(total, days, now, running):
+    dest = OUT / "runner" if running else OUT
+    dest.mkdir(parents=True, exist_ok=True)
     for narrow in (False, True):
         suffix = "-small" if narrow else ""
-        files = {"cat": scene(total, days, now, narrow)}
-        files.update({name: project(name, narrow) for name in PROJECTS})
+        files = {"cat": scene(total, days, now, narrow, running)}
+        files.update({name: project(name, narrow, running) for name in PROJECTS})
         for name, image in files.items():
+            if running:
+                for before, after in [
+                    (PINK, runner.MINT),
+                    (CREAM, runner.SILVER),
+                    ("#ffd7d9", "#bafae9"),
+                    ("#ead5da", "#c0d0e6"),
+                    ("#ecd7da", "#c0d0e6"),
+                    ("#ffc1d2", "#bafae9"),
+                    ("#c37a95", "#4da594"),
+                    ("#523444", "#253947"),
+                ]:
+                    image = image.replace(before, after)
             ET.fromstring(image)
-            (OUT / f"{name}{suffix}.svg").write_text(image)
+            (dest / f"{name}{suffix}.svg").write_text(image)
             still = image.replace(
                 "</style>",
                 "*{animation:none!important}.intro{display:none!important}</style>",
             )
-            (OUT / f"{name}{suffix}-still.svg").write_text(still)
-    (OUT / "index.html").write_text(Path("index.html").read_text())
+            (dest / f"{name}{suffix}-still.svg").write_text(still)
 
 
 if __name__ == "__main__":

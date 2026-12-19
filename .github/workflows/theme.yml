@@ -1,0 +1,36 @@
+name: Change profile theme
+run-name: Show ${{ inputs.theme }} on the profile
+
+on:
+  workflow_dispatch:
+    inputs:
+      theme:
+        description: Profile artwork
+        type: choice
+        required: true
+        options:
+          - runner
+          - sakura
+
+permissions:
+  contents: write
+
+concurrency: profile-theme
+
+jobs:
+  switch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - env:
+          THEME: ${{ inputs.theme }}
+        run: |
+          python3 theme.py "$THEME"
+          git diff --quiet -- README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Show $THEME on the profile" -- README.md
+          git push origin HEAD:main
