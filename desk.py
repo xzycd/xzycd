@@ -8,8 +8,9 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-import runner
+import moth
 import oni
+import runner
 
 OUT = Path("public")
 PINK = "#ff91b5"
@@ -64,7 +65,7 @@ class Calendar(HTMLParser):
             raise ValueError(
                 f"GitHub reports {total} contributions, found {sum(counts)} in {len(dates)} days"
             )
-        return total, counts[-28:]
+        return total, dict(zip(dates, counts))
 
 
 def svg(width, height, title, scene, css=""):
@@ -268,41 +269,34 @@ def scene(total, days, narrow, running):
 
 
 def build(source):
-    total, days = Calendar().read(source)
+    total, year = Calendar().read(source)
+    days = list(year.values())[-28:]
     print(f"{total:,} contributions, last 28 days {days}")
     for running in (False, True):
         render(total, days, running)
-    dest = OUT / "oni"
-    dest.mkdir(exist_ok=True)
     for narrow in (False, True):
-        files = oni.render(svg, pixels, narrow, total)
-        write_images(dest, "-small" if narrow else "", files)
+        suffix = "-small" if narrow else ""
+        write_images(OUT / "oni", suffix, oni.render(svg, pixels, narrow, total))
+        files = {"cat": moth.scene(svg, pixels, total, year, narrow)}
+        files.update({name: project(name, narrow, True) for name in PROJECTS})
+        write_images(OUT / "moth", suffix, files, moth.TINT)
     (OUT / "index.html").write_text(Path("index.html").read_text())
 
 
 def render(total, days, running):
     dest = OUT / "runner" if running else OUT
-    dest.mkdir(parents=True, exist_ok=True)
     for narrow in (False, True):
         suffix = "-small" if narrow else ""
         files = {"cat": scene(total, days, narrow, running)}
         files.update({name: project(name, narrow, running) for name in PROJECTS})
-        write_images(dest, suffix, files, running)
+        write_images(dest, suffix, files, runner.TINT if running else ())
 
 
-def write_images(dest, suffix, files, running=False):
+def write_images(dest, suffix, files, tint=()):
+    dest.mkdir(parents=True, exist_ok=True)
     for name, image in files.items():
-        if running:
-            for before, after in [
-                (PINK, runner.EMBER),
-                (CREAM, runner.SILVER),
-                ("#ffd7d9", "#ffad82"),
-                ("#ead5da", "#bbc5d4"),
-                ("#ecd7da", "#bbc5d4"),
-                ("#c37a95", "#bd431b"),
-                ("#523444", "#2e3138"),
-            ]:
-                image = image.replace(before, after)
+        for before, after in tint:
+            image = image.replace(before, after)
         ET.fromstring(image)
         (dest / f"{name}{suffix}.svg").write_text(image)
         still = re.sub(

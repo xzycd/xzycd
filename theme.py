@@ -8,17 +8,17 @@ SITE = "https://xzycd.github.io/xzycd/"
 
 
 def select(readme, theme):
-    if theme not in ("runner", "sakura", "oni"):
+    if theme not in ("moth", "oni", "runner", "sakura"):
         raise ValueError(f"Unknown profile theme {theme!r}")
     readme = re.sub(r'\.svg\?v=(?:loop|count)"', '.svg"', readme)
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
-        rf'href="{re.escape(SITE)}(?:#(?:runner|sakura|oni))?"',
+        rf'href="{re.escape(SITE)}(?:#(?:moth|oni|runner|sakura))?"',
         f'href="{SITE}#{theme}"',
         readme,
     )
     text, images = re.subn(
-        rf'{re.escape(SITE)}(?:(?:runner|oni)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
+        rf'{re.escape(SITE)}(?:(?:moth|oni|runner)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
         SITE + prefix,
         text,
     )
@@ -39,6 +39,8 @@ def select(readme, theme):
             "Gatecrash. Replay requests across accounts.",
         ]
     )
+    if theme == "moth":
+        labels[0] = "xzycd. A death's-head moth. Each wing scale is a day of contributions."
     for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
         text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
     return text.replace('.svg"', '.svg?v=count"') if theme == "oni" else text

@@ -8,6 +8,16 @@ SILVER = "#f1f5fb"
 SLATE = "#95a2b3"
 FUR = "#455264"
 
+TINT = [
+    ("#ff91b5", EMBER),
+    ("#ffeedc", SILVER),
+    ("#ffd7d9", "#ffad82"),
+    ("#ead5da", "#bbc5d4"),
+    ("#ecd7da", "#bbc5d4"),
+    ("#c37a95", "#bd431b"),
+    ("#523444", "#2e3138"),
+]
+
 HEAD = """
 ..##..........##
 ..#w#........#w#
