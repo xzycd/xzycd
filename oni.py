@@ -29,6 +29,15 @@ MASK = [
 ]
 
 
+# GitHub's image proxy sends SVG uncompressed, so each desktop slice carries only its own rows.
+# Cut from art/oni.jpg with jpegtran -copy all -crop, on 16 px blocks to stay lossless.
+CROPS = {
+    "cat": ("oni-cat", 0, 496),
+    "hemlock": ("oni-hemlock", 480, 144),
+    "gatecrash": ("oni-gatecrash", 608, 128),
+}
+
+
 def reveal(top, bottom):
     rng = Random(736)
     groups = [[] for _ in range(70)]
@@ -108,7 +117,6 @@ def branch(pixels):
 
 
 def render(svg, pixels, narrow, total):
-    data = b64encode(Path("art/oni.jpg").read_bytes()).decode()
     files = {}
     rows = [
         ("cat", 0, 488),
@@ -128,7 +136,9 @@ def render(svg, pixels, narrow, total):
             x = 640
         if not narrow or name == "cat":
             cover, css = reveal(top, top + height)
-            body = f'<svg x="{x}" width="736" height="736"><image width="736" height="736" xlink:href="data:image/jpeg;base64,{data}"/>{cover}</svg>'
+            crop, y, tall = CROPS.get(name if not narrow else "", ("oni", 0, 736))
+            data = b64encode(Path(f"art/{crop}.jpg").read_bytes()).decode()
+            body = f'<svg x="{x}" width="736" height="736"><image y="{y}" width="736" height="{tall}" xlink:href="data:image/jpeg;base64,{data}"/>{cover}</svg>'
         if name in ("cat", "scene"):
             pos = "48 778" if narrow else "76 127"
             body += f'<g transform="translate({pos})">{signature(pixels, total)}</g>'
