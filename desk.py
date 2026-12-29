@@ -277,7 +277,7 @@ def build(source):
     for narrow in (False, True):
         suffix = "-small" if narrow else ""
         write_images(OUT / "oni", suffix, oni.render(svg, pixels, narrow, total))
-        files = {"cat": moth.scene(svg, pixels, total, year, narrow)}
+        files = {"cat": moth.scene(svg, total, year, narrow)}
         files.update({name: project(name, narrow, True) for name in PROJECTS})
         write_images(OUT / "moth", suffix, files, moth.TINT)
     (OUT / "index.html").write_text(Path("index.html").read_text())
