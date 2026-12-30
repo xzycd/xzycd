@@ -41,6 +41,10 @@ def select(readme, theme):
     )
     if theme == "moth":
         labels[0] = "xzycd. A death's-head moth. Each wing scale is a day of contributions."
+    if theme == "runner":
+        labels[0] = "xzycd. A sighthound at full gallop, trailing an orange ribbon."
+    if theme == "sakura":
+        labels[0] = "xzycd. A tabby asleep on its computer under falling petals."
     for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
         text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
     return text.replace('.svg"', '.svg?v=count"') if theme == "oni" else text

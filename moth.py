@@ -188,6 +188,8 @@ def moth(days):
 
 TEXTURA = Nib(26, 2.9, 0.55, 42, 0, True, 1.0)
 HAND = Nib(10, 1.9, 0.8, 35, 0, False, 1.7)
+NAME = Nib(11, 3, 0.6, 42, 0, True, 1.2)
+ARROW = Nib(12, 2, 0.9, 42)
 
 
 def line(text, nib, unit, x, y, color, right=False):
@@ -197,7 +199,7 @@ def line(text, nib, unit, x, y, color, right=False):
 
 
 def scene(svg, total, days, narrow):
-    width, height = (1000, 800) if narrow else (1672, 760)
+    width, height = (1000, 830) if narrow else (1672, 760)
     place = "translate(500 30) scale(2.15)" if narrow else "translate(836 6) scale(3.5)"
     count = f"{total:,}"
     if narrow:
@@ -209,7 +211,7 @@ def scene(svg, total, days, narrow):
     type_ = line("xzycd", TEXTURA._replace(size=26 if narrow else 22), unit, left, base, BONE)
     type_ += line(count, numerals, unit, right, base - (0 if narrow else 114), EMBER, True)
     if narrow:
-        type_ += line(label, HAND, small, right, base + 122, SILVER, True)
+        type_ += line(label, HAND, small, right, base + 140, SILVER, True)
     else:
         type_ += line("contributions", HAND, small, right, base - 50, SILVER, True)
         type_ += line("in the past year", HAND, small, right, base, ASH, True)
@@ -222,12 +224,21 @@ def scene(svg, total, days, narrow):
     )
 
 
-TINT = [
-    ("#ff91b5", EMBER),
-    ("#ffeedc", BONE),
-    ("#ffd7d9", "#ffc88a"),
-    ("#ead5da", SILVER),
-]
+def row(svg, name, text, narrow):
+    width, height = (1000, 200) if narrow else (1672, 128)
+    if narrow:
+        parts = line(name, NAME, 4.4, 56, 82, BONE) + line(text, HAND, 3, 56, 160, SILVER)
+        parts += line("↗", ARROW, 4.4, 944, 82, EMBER, True)
+    else:
+        parts = line(name, NAME, 3.5, 84, 78, BONE) + line(text, HAND, 3, 640, 78, SILVER)
+        parts += line("↗", ARROW, 3.5, 1588, 78, EMBER, True)
+    return svg(width, height, f"{name}. {text}", f'<g shape-rendering="crispEdges">{parts}</g>')
+
+
+def render(svg, total, days, projects, narrow):
+    files = {"cat": scene(svg, total, days, narrow)}
+    files.update({name: row(svg, name, text, narrow) for name, text in projects.items()})
+    return files
 
 
 CSS = """
