@@ -14,7 +14,7 @@
 
 The links under the projects change the preview for that visitor.
 
-To switch the public profile, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `oni`, `moth`, `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can publish a change.
+To switch the public profile, open [the switcher](https://xzycd.github.io/xzycd/switch.html), tap a theme and submit the issue GitHub opens. The workflow acts only on issues opened by xzycd, then closes them. Without the page, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `oni`, `moth`, `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can run it by hand. [theme.py](theme.py) adds a version to each image address, taken from the art, because phones keep an image as long as its address stays the same. After changing any art, run `python3 theme.py` with the live theme once the new art has deployed, and push the README.
 
 Keep every scene on pure black. Keep each project to one line of copy and make the entire row a link. Oni shows the names alone. `../cat-concept.png` and `../oni-concept.png` are the comps the first versions followed, and the recording at `../references/ScreenRecording_12-18-2026 04-55-38_1.mov` inspired their entrance. The current art has moved on from all three.
 

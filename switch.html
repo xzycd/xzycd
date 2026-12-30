@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Change my profile</title>
+<style>
+  body{margin:0;background:#000;color:#ffeedc;font:16px/1.4 "Helvetica Neue",Arial,sans-serif;min-height:100svh;display:grid;place-items:center}
+  main{width:min(100% - 32px,960px);padding:24px 0}
+  h1{margin:0;font-size:22px;font-weight:500}
+  p{margin:4px 0 20px;color:#98a1ac}
+  div{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  @media(max-width:650px){div{grid-template-columns:1fr 1fr;gap:20px 12px}}
+  a{color:#98a1ac;text-decoration:none;display:block}
+  span{display:flex;align-items:center;gap:8px;min-height:44px}
+  span::before{content:"";width:10px;height:10px;background:var(--ink)}
+  img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:#000;outline:1px solid #2b2b2b}
+  a:first-child img{object-fit:cover;object-position:top}
+  a:hover,a[aria-current]{color:#fff}
+  a[aria-current] img{outline:3px solid var(--ink)}
+  a[aria-current] span::after{content:"on your profile";color:var(--ink)}
+  :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+</style>
+<main>
+  <h1>Change my profile</h1>
+  <p>Tap a theme, then submit the form GitHub opens. It shows in about a minute. Only xzycd can do this.</p>
+  <div>
+    <a data-theme="oni" style="--ink:#ef3920"><img src="oni/cat-small-still.svg" alt=""><span>oni</span></a>
+    <a data-theme="moth" style="--ink:#ff8700"><img src="moth/cat-small-still.svg" alt=""><span>moth</span></a>
+    <a data-theme="runner" style="--ink:#ff521b"><img src="runner/cat-small-still.svg" alt=""><span>runner</span></a>
+    <a data-theme="sakura" style="--ink:#ff91b5"><img src="cat-small-still.svg" alt=""><span>sakura</span></a>
+  </div>
+</main>
+<script>
+  const links = document.querySelectorAll("a");
+  for (const link of links) {
+    const title = encodeURIComponent("theme: " + link.dataset.theme);
+    link.href = `https://github.com/xzycd/xzycd/issues/new?title=${title}&body=Submit%20to%20switch.`;
+  }
+  async function mark() {
+    const reply = await fetch("https://api.github.com/repos/xzycd/xzycd/readme", {
+      headers: {Accept: "application/vnd.github.raw+json"}, cache: "no-store",
+    }).catch(() => null);
+    const live = reply?.ok && (await reply.text()).match(/xzycd\/#(\w+)"/)?.[1];
+    if (!live) return;
+    for (const link of links) {
+      if (link.dataset.theme === live) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  mark();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) mark(); });
+</script>
+</html>
