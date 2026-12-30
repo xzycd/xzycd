@@ -64,7 +64,7 @@ def mono(cells, fill, at=(0, 0)):
     return f'<path fill="{fill}" d="{runs({(x + at[0], y + at[1]) for x, y in cells})}"/>'
 
 
-def petal(size, frame, frames, spin, tones):
+def petal(size, frame, spin, tones):
     """One tumbling sakura petal as colour -> cells, lit from the upper right and dithered."""
     turn = radians(spin + frame * 47)
     flip = (1, 0.55, -0.75, 0.5)[frame % 4]
@@ -103,7 +103,7 @@ def petal_defs(spin=20):
     out = []
     for name, (size, tones) in SIZES.items():
         for k in range(FRAMES):
-            paths = "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in petal(size, k, FRAMES, spin, tones).items())
+            paths = "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in petal(size, k, spin, tones).items())
             out.append(f'<g id="{name}{k}">{paths}</g>')
     return "".join(out)
 
@@ -163,7 +163,7 @@ def landing(rng, spots, sources, name):
     """Petals that glide in, settle on the lettering, rest, then are lifted off by the wind."""
     css, art = [], []
     size, tones = SIZES["rest"]
-    sink = max(y for cells in petal(size, 0, FRAMES, 20, tones).values() for _, y in cells)
+    sink = max(y for cells in petal(size, 0, 20, tones).values() for _, y in cells)
     for i, (x, y) in enumerate(spots):
         y -= sink
         sx, sy = sources[i % len(sources)]
@@ -335,7 +335,7 @@ def row(svg, name, text, narrow):
     word, word_w = letters(name, title_nib)
     line, line_w = letters(text, hand(7 if narrow else 9, 2.2))
     arrow, _ = letters("↗", Nib(size=15, width=1.4, edge=0.9, angle=32))
-    mark = petal(10, 0, FRAMES, 20 if name == "hemlock" else 80, SIZES["near"][1])
+    mark = petal(10, 0, 20 if name == "hemlock" else 80, SIZES["near"][1])
     if narrow:
         word_at, line_at, mark_at, arrow_at = (34, 23), (34, 44), (17, 16), (224, 24)
     else:

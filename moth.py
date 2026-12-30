@@ -3,7 +3,7 @@
 from math import atan2, cos, floor, hypot, pi, sin
 from random import Random
 
-from pen import Nib, runs, write
+from pen import Nib, letters, runs, write
 
 BONE = "#fff4e6"
 EMBER = "#ff8700"
@@ -14,6 +14,7 @@ DUSK = ("#14100d", "#1f1813", "#2d231b", "#433426")
 LIT = (ASH, SILVER, BONE, EMBER)
 DIM = {ASH: "#574d43", SILVER: "#968a7c", BONE: "#d9ccba", EMBER: RUST}
 SPLIT = 26
+COLUMNS = 80
 FINE = 2  # pixels per unit of the wing outlines below
 
 # Root line, outer margin (as a quadratic) and how far the leading edge bows.
@@ -64,18 +65,35 @@ def shade(count, x, y, u, v, band, rib):
     return DUSK[max(0, min(3, int(level)))]
 
 
+def hidden():
+    """How far down the hindwing the forewing reaches at each step of u, smoothed."""
+    fore = {(int(x), int(y)) for i in range(400) for j in range(400) for x, y in [surface(FORE, i / 400, j / 400)]}
+    reach = []
+    for i in range(COLUMNS):
+        v = 0
+        while v < 0.5 and tuple(map(int, surface(HIND, i / COLUMNS, v))) in fore:
+            v += 0.004
+        reach.append(v)
+    near = lambda i: reach[max(0, i - 4) : i + 5]
+    return [sum(near(i)) / len(near(i)) for i in range(COLUMNS)]
+
+
 def wing(days):
     first = min(days)
     first = first.toordinal() - (first.weekday() + 1) % 7
     grid = {divmod(day.toordinal() - first, 7): count for day, count in days.items()}
     recent = max(week for week, _ in grid) + 1 - SPLIT
-    fore, hind = raster(FORE), raster(HIND)
+    fore, hind, covered = raster(FORE), raster(HIND), hidden()
     groups = {}
     for shape, pixels, start, weeks in ((HIND, hind, 0, SPLIT), (FORE, fore, SPLIT, recent)):
         for (x, y), (u, v) in pixels.items():
             if start == 0 and (x, y) in fore:
                 continue
-            top, bottom = surface(shape, u, 0), surface(shape, u, 1)
+            top = 0
+            if start == 0:
+                top = covered[int(u * COLUMNS)]
+                v = max(0, (v - top) / (1 - top))
+            top, bottom = surface(shape, u, top), surface(shape, u, 1)
             chord = hypot(top[0] - bottom[0], top[1] - bottom[1])
             edge = v * 7 - round(v * 7)
             rib = abs(edge) / 7 * chord if chord > 24 and 0.05 < v < 0.95 else 9
@@ -207,7 +225,8 @@ def scene(svg, total, days, narrow):
     else:
         unit, left, right, base, small = 3.5, 84, 1588, 704, 3
     label = "contributions in the past year"
-    numerals = TEXTURA._replace(size=min(26, 26 * 4 / len(count)))
+    room = 82 if narrow else 72  # pixels between the count's right edge and the handle or wing
+    numerals = TEXTURA._replace(size=26 * min(1, room / letters(count, TEXTURA)[1]))
     type_ = line("xzycd", TEXTURA._replace(size=26 if narrow else 22), unit, left, base, BONE)
     type_ += line(count, numerals, unit, right, base - (0 if narrow else 114), EMBER, True)
     if narrow:
