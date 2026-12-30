@@ -195,7 +195,7 @@ def render(svg, total, narrow):
 
 
 CSS = f"""
-.intro path{{fill:none;stroke:#000;stroke-width:1.6;stroke-linecap:square;shape-rendering:crispEdges;
+.intro path{{fill:none;stroke:#000;stroke-width:2.4;stroke-linecap:square;shape-rendering:crispEdges;
 animation:burn 12s step-end infinite backwards}}
 @keyframes burn{{0%{{stroke:#000}}.01%{{stroke:{FIRE[0]}}}.6%{{stroke:{FIRE[1]}}}1.05%{{stroke:{FIRE[2]}}}
 1.4%{{stroke:{FIRE[3]}}}1.65%{{opacity:0}}66.6%{{opacity:1;stroke:{FIRE[3]}}}66.85%{{stroke:{FIRE[2]}}}

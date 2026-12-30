@@ -1,5 +1,6 @@
 """A death's-head moth whose wing patches are the last year of contributions."""
 
+from functools import lru_cache
 from math import atan2, cos, floor, hypot, pi, sin
 from random import Random
 
@@ -15,6 +16,7 @@ LIT = (ASH, SILVER, BONE, EMBER)
 DIM = {ASH: "#574d43", SILVER: "#968a7c", BONE: "#d9ccba", EMBER: RUST}
 SPLIT = 26
 COLUMNS = 80
+VEINS = 42
 FINE = 2  # pixels per unit of the wing outlines below
 
 # Root line, outer margin (as a quadratic) and how far the leading edge bows.
@@ -78,26 +80,39 @@ def hidden():
     return [sum(near(i)) / len(near(i)) for i in range(COLUMNS)]
 
 
+def emerge(pixels):
+    """Where each vein leaves the body, as a share of its length, smoothed from vein to vein."""
+    trunk = {(x, y) for cells in body().values() for x, y in cells if abs(x) < 24}
+    out = [0] * VEINS
+    for (x, y), (u, v) in pixels.items():
+        if (x, y) in trunk or (-x - 1, y) in trunk:
+            k = min(VEINS - 1, int(v * VEINS))
+            out[k] = max(out[k], u)
+    near = lambda k: out[max(0, k - 2) : k + 3]
+    return [sum(near(k)) / len(near(k)) for k in range(VEINS)]
+
+
 def wing(days):
     first = min(days)
     first = first.toordinal() - (first.weekday() + 1) % 7
     grid = {divmod(day.toordinal() - first, 7): count for day, count in days.items()}
     recent = max(week for week, _ in grid) + 1 - SPLIT
     fore, hind, covered = raster(FORE), raster(HIND), hidden()
+    for cell, (u, v) in list(hind.items()):
+        top = covered[int(u * COLUMNS)]
+        hind[cell] = u, max(0, (v - top) / (1 - top))
+        if cell in fore:
+            del hind[cell]
     groups = {}
     for shape, pixels, start, weeks in ((HIND, hind, 0, SPLIT), (FORE, fore, SPLIT, recent)):
+        roots = emerge(pixels)
         for (x, y), (u, v) in pixels.items():
-            if start == 0 and (x, y) in fore:
-                continue
-            top = 0
-            if start == 0:
-                top = covered[int(u * COLUMNS)]
-                v = max(0, (v - top) / (1 - top))
-            top, bottom = surface(shape, u, top), surface(shape, u, 1)
+            top, bottom = surface(shape, u, 0 if start else covered[int(u * COLUMNS)]), surface(shape, u, 1)
             chord = hypot(top[0] - bottom[0], top[1] - bottom[1])
             edge = v * 7 - round(v * 7)
             rib = abs(edge) / 7 * chord if chord > 24 and 0.05 < v < 0.95 else 9
-            along = min(0.9999, u / 0.972) ** 0.86 * weeks
+            root = roots[min(VEINS - 1, int(v * VEINS))]
+            along = min(0.9999, max(0, u - root) / (0.972 - root)) ** 0.86 * weeks
             week, weekday = start + int(along), min(6, int(v * 7))
             color = shade(grid.get((week, weekday), 0), x, y, u, v, along % 1, rib)
             groups.setdefault(week, {}).setdefault(color, []).append((x, y))
@@ -136,7 +151,9 @@ def skull(x, y):
     return BONE
 
 
+@lru_cache(None)
 def body():
+    """Every pixel of the thorax, abdomen, antennae and eyes, by colour."""
     rng = Random(7)
     points = {}
 
@@ -192,15 +209,16 @@ def body():
     tones = {}
     for point, color in points.items():
         tones.setdefault(color, []).append(point)
-    return "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in sorted(tones.items()))
+    return tones
 
 
 def moth(days):
+    trunk = "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in sorted(body().items()))
     return (
         f'<defs><g id="wing">{wing(days)}</g></defs>'
         '<g class="beat"><use xlink:href="#wing"/></g>'
         '<g transform="scale(-1 1)"><g class="beat"><use xlink:href="#wing"/></g></g>'
-        f'<g class="breath">{body()}</g>'
+        f'<g class="breath">{trunk}</g>'
     )
 
 
@@ -228,7 +246,7 @@ def scene(svg, total, days, narrow):
     room = 82 if narrow else 72  # pixels between the count's right edge and the handle or wing
     numerals = TEXTURA._replace(size=26 * min(1, room / letters(count, TEXTURA)[1]))
     type_ = line("xzycd", TEXTURA._replace(size=26 if narrow else 22), unit, left, base, BONE)
-    type_ += line(count, numerals, unit, right, base - (0 if narrow else 114), EMBER, True)
+    type_ += line(count, numerals, unit, right, base - (0 if narrow else 114 + 18 * (total > 999)), EMBER, True)
     if narrow:
         type_ += line(label, HAND, small, right, base + 140, SILVER, True)
     else:
