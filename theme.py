@@ -1,5 +1,6 @@
 """Change the preview link, artwork URLs and alt text in the profile README."""
 
+from hashlib import sha256
 from pathlib import Path
 import re
 import sys
@@ -7,10 +8,16 @@ import sys
 SITE = "https://xzycd.github.io/xzycd/"
 
 
+def version():
+    """Changes with the artwork, so phones and GitHub's image cache drop the old picture."""
+    sources = sorted([*Path().glob("*.py"), *Path("art").glob("*.[jw]*")])
+    return sha256(b"".join(path.read_bytes() for path in sources)).hexdigest()[:8]
+
+
 def select(readme, theme):
     if theme not in ("moth", "oni", "runner", "sakura"):
         raise ValueError(f"Unknown profile theme {theme!r}")
-    readme = re.sub(r'\.svg\?v=(?:loop|count)"', '.svg"', readme)
+    readme = re.sub(r'\.svg\?v=\w+"', '.svg"', readme)
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
         rf'href="{re.escape(SITE)}(?:#(?:moth|oni|runner|sakura))?"',
@@ -47,7 +54,7 @@ def select(readme, theme):
         labels[0] = "xzycd. A tabby asleep on its computer under falling petals."
     for name, label in zip(("cat", "hemlock", "gatecrash"), labels):
         text = re.sub(rf'({name}\.svg"[^>]*alt=")[^"]*', lambda m: m[1] + label, text)
-    return text.replace('.svg"', '.svg?v=count"') if theme == "oni" else text
+    return text.replace('.svg"', f'.svg?v={version()}"')
 
 
 if __name__ == "__main__":
