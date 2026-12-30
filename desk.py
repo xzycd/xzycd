@@ -88,7 +88,8 @@ def build(source):
         write_images(OUT / "moth", suffix, moth.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "runner", suffix, runner.render(svg, total, PROJECTS, narrow))
         write_images(OUT, suffix, sakura.render(svg, total, PROJECTS, narrow))
-    (OUT / "index.html").write_text(Path("index.html").read_text())
+    for page in ("index.html", "switch.html"):
+        (OUT / page).write_text(Path(page).read_text())
 
 
 def write_images(dest, suffix, files):
