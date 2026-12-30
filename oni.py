@@ -107,8 +107,9 @@ def embers(left, top, bottom):
 def portrait(crop, y, tall, top, bottom, x):
     data = b64encode(Path(f"art/{crop}.jpg").read_bytes()).decode()
     return (
-        f'<svg x="{x}" width="736" height="736"><image y="{y}" width="736" height="{tall}" '
-        f'xlink:href="data:image/jpeg;base64,{data}"/>{cover(top, bottom)}</svg>{embers(x, top, bottom)}'
+        f'<image class="face" x="{x}" y="{y}" width="736" height="{tall}" xlink:href="data:image/jpeg;base64,{data}"/>'
+        f'<svg x="{x - CELL}" y="-{CELL}" width="{736 + 2 * CELL}" height="{736 + 2 * CELL}">'
+        f'<g transform="translate({CELL} {CELL})">{cover(top, bottom)}</g></svg>{embers(x, top, bottom)}'
     )
 
 
@@ -200,6 +201,8 @@ animation:burn 12s step-end infinite backwards}}
 @keyframes burn{{0%{{stroke:#000}}.01%{{stroke:{FIRE[0]}}}.6%{{stroke:{FIRE[1]}}}1.05%{{stroke:{FIRE[2]}}}
 1.4%{{stroke:{FIRE[3]}}}1.65%{{opacity:0}}66.6%{{opacity:1;stroke:{FIRE[3]}}}66.85%{{stroke:{FIRE[2]}}}
 67.2%{{stroke:{FIRE[1]}}}67.6%{{stroke:{FIRE[0]}}}68%,100%{{stroke:#000}}}}
+.face{{animation:face 12s step-end infinite}}
+@keyframes face{{0%,93%{{opacity:0}}2.4%{{opacity:1}}}}
 .ember rect{{opacity:0;animation:rise 12s infinite backwards;animation-timing-function:steps(3)}}
 @keyframes rise{{0%{{opacity:0}}.01%{{opacity:1;fill:{FIRE[3]};transform:none}}
 2.5%{{fill:{FIRE[2]};transform:translate(var(--s),calc(var(--y)*.45))}}
