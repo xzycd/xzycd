@@ -4,7 +4,7 @@ Needs Pillow, so it runs by hand when the painting changes, never during the bui
 python3 art/cut.py  (writes art/sakura.webp and prints the PARTS table for sakura.py)
 """
 
-from math import cos, hypot, pi, radians, sin
+from math import hypot, pi, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -89,7 +89,7 @@ def cutout(src, points, rotate=0, pivot=(0, 0)):
     return layer
 
 
-def eyelids(src, palette):
+def eyelids(src):
     """Closed eyes: fur pulled over each slit, leaving a soft downward curve."""
     layer = Image.new("RGBA", src.size, (0, 0, 0, 0))
     sp, lp = src.load(), layer.load()
@@ -195,7 +195,7 @@ def main():
         "tip": cutout(source, tip),
         "tip1": cutout(source, tip, 5, (765, 342)),
         "tip2": cutout(source, tip, 11, (765, 342)),
-        "lids": eyelids(source, palette),
+        "lids": eyelids(source),
         "hump": cutout(source, hump),
         "screen": screen(source, 0.95, [(26, 12, 22), (44, 18, 36), (66, 26, 52)]),
         "screen2": screen(source, 1.25, [(44, 18, 36), (74, 28, 58), (110, 40, 82), (150, 58, 104)]),

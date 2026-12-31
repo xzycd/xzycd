@@ -233,7 +233,7 @@ def body(t):
     parts.append(oval(add(end, croup, 9), 11, 8, atan2(croup[1], croup[0]) * 180 / pi + 180))
     root = add(add(end, croup, 17), belly, -1.5)
     base_angle = atan2(croup[1], croup[0]) * 180 / pi
-    p, prev = root, None
+    p = root
     for i in range(9):
         a = 0.35 * (base_angle % 360) + 130 + 24 * sin(2 * pi * (t - 0.12 * i) + 1.1) * (0.3 + i / 9) - i * 5
         q = add(p, ray(a), 5.2)
