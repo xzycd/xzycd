@@ -4,14 +4,14 @@ from math import atan2, cos, exp, hypot, log, pi, radians, sin
 from functools import lru_cache
 from random import Random
 
-from pen import Nib, bayer, strokes, write
+from pen import POSE, Nib, bayer, cycle, strokes, write
 
-FRAMES = 15
+FRAMES = 24
 SPEED = 400
 RING = 0.62
 SCALE = 1.8
 BONE = "#efe5d3"
-TONES = ("#1d1a17", "#3d3832", "#a0968a", BONE)
+TONES = ("#302a24", "#61574d", "#b2a797", BONE)
 EMBER = ("#5c1a04", "#b4380a", "#ff521b", "#ffb27a")
 LIGHT = (-0.68, -0.73)
 
@@ -327,7 +327,7 @@ def frame(t, ox, oy, cloth):
             color = EMBER[1 + (glow(back, x, y) > 0.45)]
         elif near.get(p, 1) < 0:
             inside = mid.get(p, 1) < 0
-            k = tone(glow(near, x, y, 0 if inside else 0.3) * (0.6 if inside else 1), x, y)
+            k = tone(glow(near, x, y, 0 if inside else 0.42) * (0.6 if inside else 1), x, y)
             color = TONES[k - 1] if k else None
         elif mid.get(p, 1) < 0:
             level = glow(mid, x, y)
@@ -342,7 +342,7 @@ def frame(t, ox, oy, cloth):
                 k = tone(level, x, y)
                 color = TONES[k - 1] if k else None
         elif far.get(p, 1) < 0:
-            k = tone(glow(far, x, y) * 0.5, x, y)
+            k = tone(glow(far, x, y, 0.35) * 0.67, x, y)
             color = TONES[k - 1] if k else None
         else:
             continue
@@ -475,11 +475,24 @@ def letters(text, nib, color, x, y, unit, anchor=0):
     return f'<path fill="{color}" transform="translate({x:g} {y:g}) scale({unit:g})" d="{path}"/>', width * unit
 
 
+def breakwater(narrow):
+    x, y = (292, 34) if narrow else (465, 59)
+    return (
+        f'<g transform="translate({x} {y})" shape-rendering="crispEdges">'
+        '<path fill="#302a24" d="M-45 0h62v1h-62zM-24 3h7v1h-7zM-11 5h14v1h-14zM10 3h18v1h-18z'
+        'M-13 0v-2h10v-9h-1v-1h8v1H3v10h4v1zM-3-15v-1h2v-2h2v2h2v1z"/>'
+        '<path fill="#61574d" d="M-3-11h2v9h-2zM-4-12h6v1h-6z"/>'
+        '<path fill="#efe5d3" d="M-2-15h4v2h-4zM-4 2h3v1h-3z"/>'
+        '</g>'
+    )
+
+
 def scene(svg, total, narrow):
     unit = 3 if narrow else 3.2
     width, height = (1000, 980) if narrow else (1672, 640)
-    place = (-150, 150) if narrow else (60, -20)
-    base = place[1] + ORIGIN[1] * unit
+    stride = 2.68 if narrow else unit
+    place = (16, 214) if narrow else (60, -20)
+    base = place[1] + ORIGIN[1] * stride
     count = f"{total:,}"
     if narrow:
         hand, _ = letters("xzycd", HAND._replace(size=18), BONE, 70, 132, unit)
@@ -493,13 +506,14 @@ def scene(svg, total, narrow):
             for text, y in (("contributions", 500), ("in the past year", 542))
         )
     run = (
-        f'<g transform="translate(0 {base:g}) scale({unit:g})" shape-rendering="crispEdges" fill="none">'
-        f"{floor(round(width / unit))}</g>"
-        f'<g class="hound"><g transform="translate({place[0]:g} {place[1]:g}) scale({unit:g})" '
+        f'<g transform="scale({unit:g})">{breakwater(narrow)}</g>'
+        f'<g transform="translate(0 {base:g}) scale({stride:g})" shape-rendering="crispEdges" fill="none">'
+        f"{floor(round(width / stride))}</g>"
+        f'<g class="hound"><g transform="translate({place[0]:g} {place[1]:g}) scale({stride:g})" '
         f'shape-rendering="crispEdges" fill="none">{hound()}</g></g>'
     )
     return svg(width, height, f"xzycd. {total:,} contributions in the past year.",
-               hand + run + big + words, CSS.replace("SPAN", f"{-ground()[1]}"))
+               f'<g class="handle">{hand}</g>' + run + big + words, CSS.replace("SPAN", f"{-ground()[1]}"))
 
 
 def project(svg, name, note, narrow):
@@ -523,14 +537,12 @@ def render(svg, total, projects, narrow):
     return files
 
 
-CSS = """
+CSS = POSE + cycle("gallop", FRAMES) + """
 svg{--T:1.2s}
-.f{opacity:0;animation:gallop var(--T) step-end infinite;animation-delay:calc((var(--i) - 15) * var(--T) / 15)}
-.f[style="--i:0"]{opacity:1}
-@keyframes gallop{0%{opacity:1}6.667%,100%{opacity:0}}
-.floor{animation:slide calc(var(--T) / 3) steps(5) infinite}
+.hound{animation:gallop var(--T) step-end infinite}
+.floor{animation:slide calc(var(--T) / 3) steps(STEPS) infinite}
 @keyframes slide{to{transform:translateX(SPANpx)}}
 .purr{--T:.6s}
-.purr .hound{animation:surge 1.4s cubic-bezier(.2,.7,.3,1)}
+.purr .hound{animation:gallop var(--T) step-end infinite,surge 1.4s cubic-bezier(.2,.7,.3,1)}
 @keyframes surge{0%{transform:none}22%{transform:translateX(64px)}55%{transform:translateX(70px)}100%{transform:none}}
-"""
+""".replace("STEPS", str(FRAMES // 3))

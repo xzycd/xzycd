@@ -52,6 +52,21 @@
   const small = matchMedia("(max-width:650px)");
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
   let timeout;
+  function look(x) {
+    if (!calm.matches && document.documentElement.dataset.theme === "sakura")
+      art.contentDocument?.documentElement.style.setProperty("--look", x);
+  }
+  pet.onpointermove = event => {
+    const box = pet.getBoundingClientRect();
+    look(Math.sign(Math.round(3 * ((event.clientX - box.left) / box.width - .5))));
+  };
+  pet.onpointerleave = () => look(0);
+  function sleep() {
+    if (document.documentElement.dataset.theme === "moth") return;
+    const root = art.contentDocument?.documentElement;
+    if (root) root.style.setProperty("--play", document.hidden ? "paused" : "running");
+  }
+  document.addEventListener("visibilitychange", sleep);
   pet.onclick = () => {
     const cat = art.contentDocument?.documentElement;
     if (!cat) return;
@@ -68,7 +83,7 @@
     timeout = setTimeout(() => cat.classList.remove("purr"), 1400);
   };
   function load() {
-    const theme = Array.from(themes).find(link => link.hash === location.hash)?.hash.slice(1) || "oni";
+    const theme = location.hash === "#seasonal" ? "CURRENT_SEASON" : Array.from(themes).find(link => link.hash === location.hash)?.hash.slice(1) || "oni";
     document.documentElement.dataset.theme = theme;
     for (const link of themes) {
       if (link.hash === "#" + theme) link.setAttribute("aria-current","true");
@@ -87,11 +102,25 @@
   window.addEventListener("hashchange",load);
   art.onload = () => {
     const title = art.contentDocument?.querySelector("title")?.textContent || "xzycd.";
+    if (document.documentElement.dataset.theme !== "moth") {
+      const css = art.contentDocument.createElementNS("http://www.w3.org/2000/svg","style");
+      css.textContent = "*{animation-play-state:var(--play,running)!important}";
+      art.contentDocument.documentElement.append(css);
+      sleep();
+    }
     const action = {oni:calm.matches ? "" : "Replay the portrait.",moth:calm.matches ? "" : "Startle the moth.",runner:calm.matches ? "" : "Spur the hound.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
     pet.setAttribute("aria-label", `${title} ${action}`.trim());
   };
   load();
   small.onchange = load;
-  setInterval(() => { if (document.documentElement.dataset.theme !== "oni") load(); }, 30 * 60 * 1000);
+  setInterval(async () => {
+    if (document.hidden) return;
+    if (document.documentElement.dataset.theme === "moth") return load();
+    const total = await fetch("total.json", {cache:"no-cache"}).then(r => r.json()).catch(() => null);
+    const title = art.contentDocument?.querySelector("title")?.textContent || "";
+    if (Number.isInteger(total) && !title.includes(" " + total.toLocaleString("en-US") + " contributions")) {
+      art.data = art.data.split("?")[0] + "?total=" + total;
+    }
+  }, 30 * 60 * 1000);
 </script>
 </html>

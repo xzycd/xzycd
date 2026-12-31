@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xzycd / studio</title>
+<style>
+  :root{color-scheme:dark;--ink:#ef3920;background:black;color:#ffeedc;font:15px/1.5 ui-monospace,monospace}
+  main{max-width:980px;margin:4vh auto;padding:0 3vw}
+  header,footer,section{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+  header,footer{justify-content:space-between}
+  h1{font:inherit;margin:0} a{color:inherit;text-underline-offset:4px}
+  img{width:100%;height:clamp(280px,49vh,580px);object-fit:contain;display:block;margin:20px auto}
+  select,button,input{font:inherit;background:#000;color:inherit;border:0;accent-color:var(--ink);cursor:pointer;padding:0;min-height:44px;vertical-align:middle}
+  button:hover,a:hover,output{color:var(--ink)}
+  label,small{color:#afa69d}
+  input[type=range]{width:100px} input[type=color]{width:28px;height:24px;min-height:24px}
+  :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+  hr{border:0;border-top:1px solid #342e29;margin:20px 0}
+  canvas{width:100%;height:74px;cursor:crosshair;touch-action:pan-y}
+  @media(max-width:600px){main{margin:2vh auto}img{height:39vh}section{gap:4px 14px}}
+</style>
+<main>
+<header><h1>xzycd / studio</h1><a href="switch.html">theme switcher ↗</a></header>
+<img id="art" alt="Artwork preview">
+<section>
+  <select id="theme" aria-label="Theme"><option>oni</option><option>runner</option><option>sakura</option><option>seasonal</option></select>
+  <select id="format" aria-label="Layout"><option>desktop</option><option>phone</option></select>
+  <label>ink <input type="color" id="ink"></label>
+  <label>name <input id="size" type="range" min="65" max="100" value="100"></label>
+  <label><input id="still" type="checkbox"> still</label>
+  <button id="reset">reset</button>
+</section>
+<footer><small>Local preview only. Downloads include the current annual count.</small>
+<section><button id="svg">↓ SVG</button><button id="png">↓ PNG</button></section></footer>
+<small id="status" role="status"></small>
+<hr>
+<header><section><label>activity <select id="year"></select></label><button id="play">replay</button></section>
+<output id="sum"></output></header>
+<canvas id="wave" width="1464" height="148" tabindex="0" role="slider" aria-label="Day of year" aria-valuemin="1"></canvas>
+<footer><small id="day"></small><a id="open">view day ↗</a></footer>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const theme=$("theme"),format=$("format"),ink=$("ink"),size=$("size"),still=$("still");
+const colors={oni:"#ef3920",runner:"#ff521b",sakura:"#ff91b5"};
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+still.checked=calm;
+format.selectedIndex=innerWidth<620?1:0;
+let name,source="",request=0,preview;
+function url(text){return URL.createObjectURL(new Blob([text],{type:"image/svg+xml"}))}
+function svgText(flat=false){
+  const css=".handle{transform-box:fill-box;transform-origin:left center;transform:scale("+size.value/100+")}";
+  const stop=flat?"*{animation:none!important}.intro,.ember{display:none!important}":"";
+  return source.replaceAll(colors[name],ink.value).replace("</style>",css+stop+"</style>");
+}
+function render(){
+  document.documentElement.style.setProperty("--ink",ink.value);
+  const text=svgText();
+  if(preview) URL.revokeObjectURL(preview);
+  if(text) $("art").src=preview=url(text);
+  draw();
+}
+async function load(reset=false){
+  const token=++request;
+  name=theme.value==="seasonal"?"CURRENT_SEASON":theme.value;
+  if(reset) ink.value=colors[name];
+  const mobile=format.selectedIndex===1;
+  const path=(name==="sakura"?"":name+"/")+(name==="oni"&&!mobile?"scene":"cat")+(mobile?"-small":"")+(still.checked?"-still":"")+".svg";
+  $("status").textContent="";
+  $("svg").disabled=$("png").disabled=true;
+  try{
+    const reply=await fetch(path);
+    if(!reply.ok) throw Error();
+    const text=await reply.text();
+    if(token!==request) return;
+    source=text;
+    render();
+    $("svg").disabled=$("png").disabled=false;
+  }catch{if(token===request) $("status").textContent="Artwork unavailable. Try reset."}
+}
+theme.onchange=()=>load(true);
+format.onchange=still.onchange=()=>load();
+size.oninput=ink.oninput=render;
+$("reset").onclick=()=>{size.value=100;still.checked=calm;load(true)};
+function save(href,extension){
+  const link=document.createElement("a");
+  link.href=href; link.download="xzycd-"+name+"-"+format.value+"."+extension;link.click();
+}
+$("svg").onclick=()=>save(preview,"svg");
+$("png").onclick=async()=>{
+  const image=new Image(),canvas=document.createElement("canvas");
+  const file=url(svgText(true));
+  try{
+    image.src=file; await image.decode();
+    canvas.width=image.naturalWidth*2;canvas.height=image.naturalHeight*2;
+    canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);
+    canvas.toBlob(blob=>{
+      if(!blob) return;
+      const href=URL.createObjectURL(blob); save(href,"png");setTimeout(()=>URL.revokeObjectURL(href),30000);
+    });
+  }catch{$("status").textContent="PNG export failed. Try SVG."}
+  finally{URL.revokeObjectURL(file)}
+};
+const year=$("year"),wave=$("wave"),ctx=wave.getContext("2d"),play=$("play");
+let archive,days=[],pos=0,timer,peak=1;
+function draw(){
+  if(!days.length)return;
+  ctx.clearRect(0,0,wave.width,wave.height);
+  days.forEach(({count},i)=>{
+    const h=4+136*Math.sqrt(count/peak);
+    ctx.fillStyle=i===pos?"#fff0dd":i>pos?"#352e29":ink.value;
+    ctx.fillRect(i*4,148-h,3,h);
+    if(i===pos)ctx.fillRect(i*4,0,3,148);
+  });
+  const {date,count,sum}=days[pos];
+  $("sum").textContent=sum+" through "+date;
+  $("day").textContent=date+"  /  "+count+" contribution"+(count===1?"":"s");
+  wave.setAttribute("aria-valuenow",pos+1);
+  wave.setAttribute("aria-valuetext",$("day").textContent);
+  $("open").href="https://github.com/xzycd?tab=overview&from="+date+"&to="+date;
+}
+function stop(){clearInterval(timer);play.textContent="replay";timer=null}
+year.onchange=()=>{
+  stop();days=[];peak=1;let sum=0;
+  const y=Number(year.value),last=Math.min(Date.now(),Date.UTC(y+1,0,1)-1);
+  for(let t=Date.UTC(y,0,1);t<=last;t+=86400000){
+    const date=new Date(t).toISOString().slice(0,10),count=archive[y][date]||0;
+    days.push({date,count,sum:sum+=count});peak=Math.max(peak,count);
+  }
+  pos=days.length-1;wave.width=days.length*4;wave.setAttribute("aria-valuemax",days.length);draw();
+};
+play.onclick=()=>{
+  if(timer)return stop();
+  pos=0;draw();
+  timer=setInterval(()=>{if(++pos>=days.length-1){pos=days.length-1;stop()}draw()},30);
+};
+wave.onpointerdown=wave.onpointermove=e=>{
+  if(!e.buttons && e.type==="pointermove")return;
+  stop();pos=Math.min(days.length-1,Math.max(0,Math.floor(e.offsetX/wave.clientWidth*days.length)));draw();
+};
+wave.onkeydown=e=>{
+  const next={Home:0,End:days.length-1,ArrowLeft:pos-1,ArrowRight:pos+1}[e.key];
+  if(next===undefined)return;
+  e.preventDefault();stop();pos=Math.max(0,Math.min(next,days.length-1));draw();
+};
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+load(true);
+play.disabled=true;
+try{
+  archive=await fetch("years.json").then(r=>r.json());
+  for(const y of Object.keys(archive).reverse())year.add(new Option(y,y));
+  year.onchange();play.disabled=false;
+}catch{$("day").textContent="Activity unavailable."}
+</script>
+</html>

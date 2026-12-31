@@ -3,8 +3,10 @@
 from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
+import json
 import re
 import sys
+from shutil import copyfile
 import xml.etree.ElementTree as ET
 
 import moth
@@ -88,8 +90,23 @@ def build(source):
         write_images(OUT / "moth", suffix, moth.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "runner", suffix, runner.render(svg, total, PROJECTS, narrow))
         write_images(OUT, suffix, sakura.render(svg, total, PROJECTS, narrow))
-    for page in ("index.html", "switch.html"):
-        (OUT / page).write_text(Path(page).read_text())
+    season = ("oni", "sakura", "runner", "oni")[(date.today().month - 1) // 3]
+    directory = OUT if season == "sakura" else OUT / season
+    (OUT / "seasonal").mkdir(exist_ok=True)
+    for image in directory.glob("*.svg"):
+        if image.name.startswith(("cat", "hemlock", "gatecrash")):
+            copyfile(image, OUT / "seasonal" / image.name)
+    years = json.loads(Path("years.json").read_text())
+    for day, count in days.items():
+        year = years.setdefault(str(day.year), {})
+        if count:
+            year[str(day)] = count
+        else:
+            year.pop(str(day), None)
+    (OUT / "years.json").write_text(json.dumps(years, separators=(",", ":")))
+    (OUT / "total.json").write_text(str(total))
+    for page in ("index.html", "switch.html", "studio.html"):
+        (OUT / page).write_text(Path(page).read_text().replace("CURRENT_SEASON", season))
 
 
 def write_images(dest, suffix, files):
@@ -103,6 +120,8 @@ def write_images(dest, suffix, files):
             "</style>",
             "*{animation:none!important}.intro{display:none!important}</style>",
         )
+        if dest.name == "runner" and name == "cat":
+            still = re.sub(r'<g class="f" style="--i:[1-9]\d*">(?:<path [^>]+/>)+</g>', "", still)
         (dest / f"{name}{suffix}-still.svg").write_text(still)
 
 

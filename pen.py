@@ -171,3 +171,12 @@ def write(text, nib):
     """Return the path of a line of lettering and its width, both in pixels."""
     points, width = letters(text, nib)
     return runs(points), width
+
+
+# One inherited frame index keeps poses exclusive even when a tap changes speed mid-stride.
+POSE = ".f{opacity:calc(1 - max(var(--pose,0) - var(--i), var(--i) - var(--pose,0)))}"
+
+
+def cycle(name, frames):
+    keys = "".join(f"{i * 100 / frames:g}%{{--pose:{i}}}" for i in range(frames))
+    return f"@keyframes {name}{{{keys}100%{{--pose:0}}}}"

@@ -5,7 +5,7 @@ from math import ceil, cos, pi, radians, sin
 from pathlib import Path
 from random import Random
 
-from pen import Nib, bayer, letters, runs, trace
+from pen import POSE, Nib, bayer, cycle, letters, runs, trace
 
 PINK = "#ff91b5"
 CREAM = "#ffeedc"
@@ -97,6 +97,7 @@ SIZES = {
     "near": (13, ("#a84873", "#e2719b", PINK, "#ffe0ea")),
 }
 FRAMES = 4
+STEAM = 8
 
 
 def petal_defs(spin=20):
@@ -108,18 +109,9 @@ def petal_defs(spin=20):
     return "".join(out)
 
 
-def tumble(kind, period, rest=None):
-    """Four frames of one petal; with rest given, the frames cycle only while it flies."""
-    uses = []
-    for k in range(FRAMES):
-        hidden = ' opacity="0"' if k else ""
-        if rest:
-            uses.append(f'<use class="{rest}f{k}" xlink:href="#{kind}{k}"{hidden}/>')
-        else:
-            uses.append(
-                f'<use xlink:href="#{kind}{k}"{hidden} style="animation:frame {period:.2f}s {k * period / FRAMES:.2f}s step-end infinite"/>'
-            )
-    return "".join(uses)
+def tumble(kind, animation):
+    uses = "".join(f'<use class="f" style="--i:{k}" xlink:href="#{kind}{k}"/>' for k in range(FRAMES))
+    return f'<g style="animation:{animation} step-end infinite">{uses}</g>'
 
 
 def drift(rng, start, end, sway):
@@ -153,9 +145,8 @@ def falling(rng, count, kind, sources, area, sway, speed, name, startle=False):
             css.append(f".purr .{label}{{animation:{label} {duration:.1f}s {i * 0.08:.2f}s linear both}}")
         else:
             css.append(f".{label}{{animation:{label} {duration:.1f}s {-rng.uniform(0, duration):.1f}s linear infinite}}")
-        art.append(
-            f'<g transform="translate({rx:.0f} {ry:.0f})"><g class="{label}">{tumble(kind, rng.uniform(0.9, 1.6))}</g></g>'
-        )
+        petal = tumble(kind, f"spin {rng.uniform(0.9, 1.6):.2f}s")
+        art.append(f'<g transform="translate({rx:.0f} {ry:.0f})"><g class="{label}">{petal}</g></g>')
     return "".join(art), "".join(css)
 
 
@@ -178,22 +169,18 @@ def landing(rng, spots, sources, name):
             "100%{transform:translate(-140px,90px);opacity:0}",
         ]
         css.append(f"@keyframes {label}{{{''.join(steps)}}}")
-        cycle = [f"{label}f{k}" for k in range(FRAMES)]
-        for k, frame in enumerate(cycle):
-            marks = []
-            for start, stop in ((0, lands), (86, 100)):
-                t = start
-                while t < stop:
-                    marks.append((t, (round(t * 7) % FRAMES) == k))
-                    t += 2.2
-            marks.append((lands, k == 0))
-            marks.append((84, k == 0))
-            marks.sort()
-            body = "".join(f"{t:.1f}%{{opacity:{1 if on else 0}}}" for t, on in marks)
-            css.append(f"@keyframes {frame}{{{body}}}.{frame}{{animation:{frame} {duration:.1f}s step-end infinite}}")
+        marks = []
+        for start, stop in ((0, lands), (86, 100)):
+            t = start
+            while t < stop:
+                marks.append(f"{t:.1f}%{{--pose:{round(t * 7) % FRAMES}}}")
+                t += 2.2
+            marks.append(f"{stop}%{{--pose:0}}")
+        css.append(f"@keyframes {label}spin{{{''.join(marks)}}}")
+        sprite = tumble("rest", f"{label}spin {duration:.1f}s")
         art.append(
             f'<g transform="translate({x} {y})"><g style="animation:{label} {duration:.1f}s linear infinite">'
-            f'{tumble("rest", 0, label)}</g></g>'
+            f'{sprite}</g></g>'
         )
     return "".join(art), "".join(css)
 
@@ -220,7 +207,7 @@ def pivot(x, y, cls, inner):
 
 def steam():
     """Eight frames of two ribbons of steam, drawn on the painting's own pixel scale."""
-    cell, frames, out = 2.4, 8, []
+    cell, frames, out = 2.4, STEAM, []
     for k in range(frames):
         groups = {}
         for base, rise, lag in ((0, 38, 0), (11, 24, 0.4)):
@@ -234,9 +221,29 @@ def steam():
                     tone = "#a48a9c" if x == round(cx - half) else "#77606f"
                     groups.setdefault(tone, []).append((x, -i))
         paths = "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in groups.items())
-        hidden = ' opacity="0"' if k else ""
-        out.append(f'<g{hidden} style="animation:frame 2.8s {k * 2.8 / frames:.2f}s step-end infinite">{paths}</g>')
-    return f'<g transform="translate(222 436) scale({cell})">{"".join(out)}</g>'
+        out.append(f'<g class="f" style="--i:{k}">{paths}</g>')
+    return f'<g transform="translate(222 436) scale({cell})" style="animation:steam 2.8s step-end infinite">{"".join(out)}</g>'
+
+
+def dream():
+    sprite = (
+        "  #       #",
+        "  ##     ##",
+        "  # ##### #  ######",
+        " #         ##      ##",
+        " #                  #",
+        " # ##   ##          #",
+        " #    +      #######",
+        "  #        ##       ##",
+        "   ########  ######  #",
+        "                  ###",
+    )
+    cells = {(x, y) for y, row in enumerate(sprite) for x, ch in enumerate(row) if ch == "#"}
+    return (
+        '<g class="dream" transform="translate(405 370) scale(5.5)" shape-rendering="crispEdges">'
+        f'{mono(cells, PINK)}<rect x="6" y="6" width="1" height="1" fill="{CREAM}"/>'
+        f'<path class="sleep" fill="{CREAM}" d="M13-1h3v1h-1v1h-1v1h2v1h-3V1h1V0h-1z"/></g>'
+    )
 
 
 def screen_words():
@@ -256,6 +263,7 @@ def painting(data):
     clips = "".join(f'<clipPath id="c{n}"><rect x="{x}" y="{y}" width="{w}" height="{h}"/></clipPath>' for n, (x, y, w, h, _, _) in PARTS.items())
     defs = (
         f'<image id="atlas" width="{ATLAS[0]}" height="{ATLAS[1]}" style="image-rendering:pixelated" xlink:href="data:image/webp;base64,{data}"/>'
+        '<clipPath id="paw"><path d="M364 268L382 245H403L430 266 412 301H372Z"/></clipPath>'
         f'<clipPath id="cbase"><rect width="1004" height="680"/></clipPath>{clips}'
     )
     cat = (
@@ -263,12 +271,15 @@ def painting(data):
         + piece("screen")
         + piece("screen2", "bright")
         + screen_words()
+        + dream()
         + steam()
         + pivot(700, 270, "breath", piece("hump"))
         + piece("ear", "e0") + piece("ear1", "e1") + piece("ear2", "e2")
         + piece("tip", "t0") + piece("tip1", "t1") + piece("tip2", "t2")
+        + '<path class="look" fill="#ffeedc" d="M410 224h5v5h-5zM491 224h5v5h-5z"/>'
         + piece("lids", "lids")
         + piece("fur", "fur")
+        + pivot(395, 245, "knead", '<use xlink:href="#atlas" clip-path="url(#paw)"/>')
     )
     return defs, cat
 
@@ -296,7 +307,7 @@ def scene(svg, total, narrow):
     left = origin[0] + 2
     words_x = left + digits_w + 9
     ink = (
-        lit(handle)
+        f'<g class="handle">{lit(handle)}</g>'
         + lit(digits, (left, base))
         + mono(top_line, ASH, (words_x, base - (13 if narrow else 16)))
         + mono(low_line, DUSK, (words_x, base))
@@ -355,8 +366,7 @@ def render(svg, total, projects, narrow):
     return files
 
 
-CSS = """
-@keyframes frame{0%{opacity:1}25%,100%{opacity:0}}
+CSS = POSE + cycle("spin", FRAMES) + cycle("steam", STEAM) + """
 .writing{animation:write 1.9s steps(38) backwards;transform-origin:0 0}
 @keyframes write{from{transform:scaleX(0)}}
 .breath{animation:breathe 5.2s ease-in-out infinite}
@@ -379,7 +389,16 @@ CSS = """
 .caret{animation:caret 1.1s step-end infinite}
 @keyframes caret{50%{opacity:0}}
 .purr .lids,.purr .bright,.purr .said{opacity:1;animation:none}
-.purr .calm{opacity:0}
+.look{transform:translateX(calc(var(--look,0) * 7px));opacity:max(var(--look,0),calc(-1 * var(--look,0)))}
+.knead{animation:knead 32s steps(3) infinite}
+@keyframes knead{0%,80%,81.5%,83%,100%{transform:none}81%,82%{transform:scaleY(1.14)}}
+.calm{animation:nap 32s step-end infinite}
+.dream{opacity:0;animation:dream 32s step-end infinite}
+.sleep{animation:snore 32s steps(3) infinite}
+@keyframes nap{0%,94%{opacity:1}82%{opacity:0}}
+@keyframes dream{0%,94%{opacity:0}82%{opacity:1}}
+@keyframes snore{0%,82%,88%{transform:none}87%,93%,100%{transform:translate(1px,-2px)}}
+.purr .calm,.purr .dream{opacity:0;animation:none}
 .purr .nibbed{animation:write .7s steps(12) backwards}
 .purr .breath{animation:purr .14s steps(2) 10}
 @keyframes purr{50%{transform:scaleY(1.018)}}
