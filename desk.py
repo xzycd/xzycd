@@ -13,6 +13,7 @@ import moth
 import oni
 import runner
 import sakura
+import skeleton
 
 OUT = Path("public")
 PROJECTS = {
@@ -88,6 +89,7 @@ def build(source, *past):
         suffix = "-small" if narrow else ""
         write_images(OUT / "oni", suffix, oni.render(svg, total, narrow))
         write_images(OUT / "moth", suffix, moth.render(svg, total, days, PROJECTS, narrow))
+        write_images(OUT / "skeleton", suffix, skeleton.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "runner", suffix, runner.render(svg, total, PROJECTS, narrow))
         write_images(OUT, suffix, sakura.render(svg, total, PROJECTS, narrow))
     season = ("oni", "sakura", "runner", "oni")[(date.today().month - 1) // 3]

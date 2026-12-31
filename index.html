@@ -10,6 +10,7 @@
   :root[data-theme=runner]{--accent:#ff521b}
   :root[data-theme=oni]{--accent:#ef3920}
   :root[data-theme=moth]{--accent:#ff8700}
+  :root[data-theme=skeleton]{--accent:#4f7dff}
   @media(min-width:651px){
     :root[data-theme=oni] object{aspect-ratio:1376/736}
     :root[data-theme=oni] section>a{position:absolute;left:0;width:46.5%;background:none;top:66.304%;height:17.935%}
@@ -22,6 +23,7 @@
   nav a::before{content:"";width:10px;height:10px;background:var(--ink)}
   nav a:first-child{--ink:#ef3920}
   nav a[href="#moth"]{--ink:#ff8700}
+  nav a[href="#skeleton"]{--ink:#4f7dff}
   nav a[href="#runner"]{--ink:#ff521b}
   nav a:last-child{--ink:#ff91b5}
   nav a[aria-current],nav a:hover{color:#fff}
@@ -36,9 +38,9 @@
   button{position:relative;cursor:pointer}
   object{pointer-events:none;aspect-ratio:1672/680}
   :root[data-theme=runner] object{aspect-ratio:1672/640}
-  :root[data-theme=moth] object{aspect-ratio:1672/760}
+  :root[data-theme=moth] object,:root[data-theme=skeleton] object{aspect-ratio:1672/760}
   :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-  @media(max-width:650px){#day{bottom:5%;padding:0 5.6%;text-align:right;font-size:min(16px,4.6vw);white-space:nowrap}object{aspect-ratio:1000/1170}:root[data-theme=oni] object{aspect-ratio:736/1220}:root[data-theme=runner] object{aspect-ratio:1000/980}:root[data-theme=moth] object{aspect-ratio:1000/830}}
+  @media(max-width:650px){#day{bottom:5%;padding:0 5.6%;text-align:right;font-size:min(16px,4.6vw);white-space:nowrap}object{aspect-ratio:1000/1170}:root[data-theme=oni] object{aspect-ratio:736/1220}:root[data-theme=runner] object{aspect-ratio:1000/980}:root[data-theme=moth] object{aspect-ratio:1000/830}:root[data-theme=skeleton] object{aspect-ratio:1000/960}nav{justify-content:space-between;gap:0;max-width:420px}nav a{gap:6px;font-size:min(16px,4.4vw)}}
 </style>
 <main>
   <section>
@@ -48,7 +50,7 @@
   <a href="https://github.com/xzycd/hemlock"><img data-project="hemlock" alt="Hemlock. Check npm and PyPI packages."></a>
   <a href="https://github.com/xzycd/gatecrash"><img data-project="gatecrash" alt="Gatecrash. Replay requests across accounts."></a>
   </section>
-  <nav aria-label="Preview theme"><a href="#oni">oni</a><a href="#moth">moth</a><a href="#runner">runner</a><a href="#sakura">sakura</a></nav>
+  <nav aria-label="Preview theme"><a href="#oni">oni</a><a href="#moth">moth</a><a href="#skeleton">skeleton</a><a href="#runner">runner</a><a href="#sakura">sakura</a></nav>
 </main>
 <script>
   const art = document.querySelector("object");
@@ -65,12 +67,14 @@
   let days = [], patch = new Map(), chosen = -1, held = false, request = 0;
   // The wings are symmetrical, so one map of the right wing answers for both.
   async function chart() {
-    const token = ++request, list = [], map = new Map();
-    if (document.documentElement.dataset.theme !== "moth") return;
+    const token = ++request, list = [], map = new Map(), theme = document.documentElement.dataset.theme;
+    if (theme === "skeleton")
+      days = Array.from(art.contentDocument.querySelectorAll("#lock .pin"), node => ({from:node.dataset.from, to:node.dataset.to, count:+node.dataset.count, x:+node.dataset.x, node}));
+    if (theme !== "moth") return;
     const file = await fetch("moth/days.json", {cache:"no-cache"}).then(r => r.json()).catch(() => []);
     if (token !== request) return;
     for (const [date, count, wing, path] of file) {
-      if (list.at(-1)?.date !== date) list.push({date, count, paths:{}});
+      if (list.at(-1)?.from !== date) list.push({from:date, to:date, count, paths:{}});
       list.at(-1).paths[wing] = path;
       let x = 0, y = 0;
       for (const [, dx, dy, run] of path.matchAll(/m(-?[\d.]+) (-?[\d.]+)h(\d+)/gi)) {
@@ -87,12 +91,13 @@
     chosen = index;
     held = hold;
     const day = days[index], svg = art.contentDocument;
-    svg?.querySelectorAll(".chosen").forEach(node => node.remove());
+    svg?.querySelectorAll(".chosen").forEach(node => node.classList.contains("pin") ? node.classList.remove("chosen") : node.remove());
     spot.replaceChildren();
     svg?.documentElement.classList.toggle("reading", !!day);
     if (!day) return;
+    day.node?.classList.add("chosen");
     // Changing the wing inside <defs> would restart every animation in its two copies.
-    for (const [wing, path] of Object.entries(day.paths)) {
+    for (const [wing, path] of Object.entries(day.paths ?? {})) {
       for (const side of svg.querySelectorAll("." + wing)) {
         for (const [color, width] of [["#000", 5], ["#fff", 1]]) {
           const mark = svg.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -107,21 +112,25 @@
     }
     const count = document.createElement("b");
     count.textContent = day.count || "No";
-    const date = new Date(day.date).toLocaleDateString("en-GB", {timeZone:"UTC", weekday:"short", day:"numeric", month:"short", year:"numeric"}).replace(",", "");
+    const [from, to] = [day.from, day.to].map(date => new Date(date).toLocaleDateString("en-GB", {timeZone:"UTC", weekday:day.node ? undefined : "short", day:"numeric", month:"short", year:"numeric"}).replace(",", "").split(" "));
+    if (day.node && from[2] === to[2]) from.length = from[1] === to[1] ? 1 : 2;
     const line = document.createElement(hold ? "a" : "span");
-    if (hold) line.href = `https://github.com/xzycd?tab=overview&from=${day.date}&to=${day.date}`;
-    line.append(count, ` contribution${day.count === 1 ? "" : "s"} on ${date}${hold ? " ↗" : ""}`);
+    if (hold) line.href = `https://github.com/xzycd?tab=overview&from=${day.from}&to=${day.to}`;
+    line.append(count, ` contribution${day.count === 1 ? "" : "s"}${day.node ? ", " + from.join(" ") + " to " : " on "}${to.join(" ")}${hold ? " ↗" : ""}`);
     spot.append(line);
   }
   function under(event) {
-    const wings = art.contentDocument?.getElementById("wings");
-    if (!wings || !patch.size) return -1;
+    const frame = art.contentDocument?.getElementById(patch.size ? "wings" : "lock");
+    if (!frame || !days.length) return -1;
     const box = art.getBoundingClientRect();
-    const at = new DOMPoint(event.clientX - box.left, event.clientY - box.top).matrixTransform(wings.getScreenCTM().inverse());
-    return patch.get(Math.floor(Math.abs(at.x)) + " " + Math.floor(at.y)) ?? -1;
+    const at = new DOMPoint(event.clientX - box.left, event.clientY - box.top).matrixTransform(frame.getScreenCTM().inverse());
+    if (patch.size) return patch.get(Math.floor(Math.abs(at.x)) + " " + Math.floor(at.y)) ?? -1;
+    const edge = frame.getBBox();
+    if (at.x < edge.x || at.y < edge.y || at.x > edge.x + edge.width || at.y > edge.y + edge.height) return -1;
+    return days.reduce((near, day, index) => Math.abs(day.x - at.x) < Math.abs(days[near].x - at.x) ? index : near, 0);
   }
   pet.onkeydown = event => {
-    const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+    const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:patch.size ? -7 : -4,ArrowDown:patch.size ? 7 : 4}[event.key];
     if (!step || !days.length) return;
     event.preventDefault();
     choose(chosen < 0 ? days.length - 1 : Math.min(days.length - 1, Math.max(0, chosen + step)), true);
@@ -148,7 +157,7 @@
     if (!cat) return;
     const index = event.detail ? under(event) : -1;
     choose(index, index >= 0 && !(held && index === chosen));
-    if (document.documentElement.dataset.theme === "oni") {
+    if (["oni", "skeleton"].includes(document.documentElement.dataset.theme)) {
       for (const animation of cat.getAnimations({subtree:true})) {
         animation.currentTime = 0;
         animation.play();
@@ -189,7 +198,7 @@
     art.contentDocument.documentElement.append(css);
     sleep();
     chart();
-    const action = {oni:calm.matches ? "" : "Replay the portrait.",moth:"Arrow keys read the wings day by day." + (calm.matches ? "" : " Startle the moth."),runner:calm.matches ? "" : "Spur the hound.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
+    const action = {oni:calm.matches ? "" : "Replay the portrait.",moth:"Arrow keys read the wings day by day." + (calm.matches ? "" : " Startle the moth."),skeleton:"Arrow keys read the key week by week." + (calm.matches ? "" : " Turn the key again."),runner:calm.matches ? "" : "Spur the hound.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
     pet.setAttribute("aria-label", `${title} ${action}`.trim());
   };
   load();
