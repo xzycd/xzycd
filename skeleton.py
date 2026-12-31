@@ -4,13 +4,14 @@ The skull is engraved by art/engrave.py. The lock is a real pin tumbler: each pi
 key's own profile as it slides in, and only this year's key brings every split to the shear line.
 """
 
-from datetime import date, timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from itertools import groupby
 import json
 from math import cos, pi, sin
 from pathlib import Path
 from random import Random
+from zoneinfo import ZoneInfo
 
 from pen import Nib, letters, strokes
 
@@ -20,6 +21,7 @@ SILVER = "#c4b8a8"
 STEEL = "#6f6a66"
 ASH = "#80766a"
 DUSK = "#4a4440"
+TODAY = datetime.now(ZoneInfo("Europe/Vilnius")).date()  # GitHub builds in UTC, hours behind a new year here
 
 WAIT = 0.06  # share of the entry the empty lock is seen alone
 
@@ -222,7 +224,7 @@ def housing(lock, narrow):
     bores = "".join(
         f"M{lock.x(i) - half:.1f} {lock.top - 3}h{2 * half:.1f}V{lock.floor}h{-2 * half:.1f}Z" for i in range(len(lock.spans))
     )
-    year = str(date.today().year)
+    year = str(TODAY.year)
     nib = NAME._replace(size=28 if narrow else 25, tracking=1.8)
     points, _ = letters(year, nib)
     stamp = f"translate({x0 + 10:.0f} {y0 - 14})"
@@ -337,7 +339,7 @@ def scene(svg, total, days, narrow):
     text += line(f"{total:,}", NAME, right, base, BLUE, True)
     text += f'<g class="year">{line(label, HAND._replace(size=34) if narrow else HAND, right, 900 if narrow else 736, SILVER, True)}</g>'
     # The key was cut from last year, so for a month it opens the new one with fireworks.
-    sky = "".join(burst(*spark) for spark in sparks) if date.today().month == 1 else ""
+    sky = "".join(burst(*spark) for spark in sparks) if TODAY.month == 1 else ""
     return svg(
         width,
         height,
