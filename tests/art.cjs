@@ -54,6 +54,30 @@ async function check(browser, narrow) {
   await page.evaluate(() => document.documentElement.classList.add("purr"));
   assert.equal(await opacity(".dream"), 0);
   assert.equal(await opacity(".said"), 1);
+
+  await scene("skeleton/cat");
+  const entry = await page.evaluate(() => Math.max(...document.getAnimations()
+    .map(animation => animation.effect.getComputedTiming())
+    .filter(timing => timing.iterations !== Infinity).map(timing => timing.endTime)));
+  const inside = () => page.evaluate(() => {
+    const key = document.getElementById("key").getBoundingClientRect();
+    const lock = document.getElementById("lock").getBoundingClientRect();
+    return Math.max(0, Math.min(key.right, lock.right) - Math.max(key.left, lock.left));
+  });
+  await seek(0);
+  assert.equal(await inside(), 0);
+  await seek(entry);
+  assert.ok(await inside() > 0);
+  const pins = await page.locator(".pin").evaluateAll(pins => {
+    const frame = document.documentElement.getBoundingClientRect();
+    return [pins.length, pins.filter(pin => {
+      const box = pin.getBoundingClientRect();
+      return pin.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && box.width > 0 &&
+        box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+    }).length];
+  });
+  assert.ok(pins[0] >= (narrow ? 26 : 52));
+  assert.equal(pins[1], pins[0]);
   await page.close();
 }
 

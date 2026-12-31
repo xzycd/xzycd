@@ -8,11 +8,13 @@
 
 [Moth](https://xzycd.github.io/xzycd/#moth) is a death's-head moth drawn from the year itself. Each wing patch is one day, with weekdays running between the veins. The older half fills the hindwings and the recent half runs out to the wingtips. Four tones show the count, and orange marks 15 or more. Keep empty days dark but visible so the shape holds in a quiet year. The forewings and hindwings hinge separately and the antennae move on their own. One dark line sweeps each wing instead of a loop per week, which cut idle browser work by two thirds. On the page, point at a patch or use the arrow keys to read that day, and click to keep it with a link to that day on GitHub. The build writes the patches to `moth/days.json`. Draw anything extra beside the `<use>` copies, never inside `<defs>`, or every wing animation restarts. The source is [moth.py](moth.py).
 
+[Skeleton](https://xzycd.github.io/xzycd/#skeleton) is a key cut from the last year, held in a skull's teeth. Each notch is one week, or two on phones, and its height is that week's count. The pins follow the key's real outline as it slides in, and every split meets the shear line only once it is home. The entry plays once, because a hundred resting animations cost four times what Moth does. The skull was generated in Dreamina as a lit relief and a depth map, [art/skull.webp](art/skull.webp) and [art/skull-depth.webp](art/skull-depth.webp). [art/engrave.py](art/engrave.py) rules lines across it that bend with the depth and swell with the light, and needs Pillow and NumPy. The lock carries the current year, and fireworks go off through January only. The source is [skeleton.py](skeleton.py). Blue is its only accent.
+
 [Runner](https://xzycd.github.io/xzycd/#runner) is a sighthound at full gallop, lit from behind. [runner.py](runner.py) poses a jointed rig through 24 frames of a double-suspension gallop and draws each one as a black shape with a bone edge. The orange ribbon is simulated cloth and the only accent. Keep the ground to a few scrolling marks. A tap makes the hound surge.
 
 [Sakura](https://xzycd.github.io/xzycd/#sakura) is the painted tabby on its computer, with a joined-up handle and petals that settle on the letters. [sakura.py](sakura.py) moves the ear, tail, eyelids and screen as separate pieces of [art/sakura.webp](art/sakura.webp). After a change to `art/desk.webp`, run `python3 art/cut.py` with Pillow installed and paste the table it prints into `sakura.py`. Tap the cat to make it purr.
 
-Leave Moth live unless A asks to switch. The switcher also offers an opt-in seasonal profile. Each build uses Oni in January–March and October–December, Sakura in April–June and Runner in July–September. It only changes the seasonal URLs.
+Skeleton is live. Leave it unless A asks to switch. The switcher also offers an opt-in seasonal profile. Each build uses Oni in January–March and October–December, Sakura in April–June and Runner in July–September. It only changes the seasonal URLs.
 
 [Studio](https://xzycd.github.io/xzycd/studio.html) edits previews locally, exports animated SVG or still PNG, and replays daily contribution counts. Each build fetches every year since 2021 from GitHub, and the rolling year wins where they overlap. Studio settings never update the README.
 
@@ -26,7 +28,7 @@ Keep every scene on pure black. Keep each project to one line of copy and make t
 
 ## Rendering
 
-[desk.py](desk.py) reads the calendar and writes both sizes of all four themes. Each theme has its own file with a `render` function. All lettering comes from [pen.py](pen.py), which draws one set of skeletons with a broad nib, so a new voice is a new `Nib` and never a font file. [index.html](index.html) handles taps and previews.
+[desk.py](desk.py) reads the calendar and writes both sizes of all five themes. Each theme has its own file with a `render` function. All lettering comes from [pen.py](pen.py), which draws one set of skeletons with a broad nib, so a new voice is a new `Nib` and never a font file. [index.html](index.html) handles taps and previews.
 
 ```sh
 curl -fsSL https://github.com/users/xzycd/contributions -o calendar.html
@@ -35,6 +37,6 @@ python3 desk.py calendar.html year-*.html
 python3 -m http.server --directory public 8000
 ```
 
-GitHub Actions asks for the public calendar at minutes 17 and 47 each hour and on pushes to main. GitHub drops most of those runs. In December 2026 it ran 3 to 6 times a day with gaps up to 11 hours, so run Terminal cat by hand when the count has to be current. All four themes use the public annual total. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
+GitHub Actions asks for the public calendar at minutes 17 and 47 each hour and on pushes to main. GitHub drops most of those runs. In December 2026 it ran 3 to 6 times a day with gaps up to 11 hours, so run Terminal cat by hand when the count has to be current. All five themes use the public annual total. A failed check leaves the previous deployment in place. GitHub may delay runs or cache images. If scheduling stops after 60 days of inactivity, re-enable Terminal cat under Actions and run it manually.
 
 Check both layouts at 340 and 825 px, including reduced motion. Test the links and a tap on each theme. Night Bloom is preserved at [8cda354](https://github.com/xzycd/xzycd/tree/8cda354). The [eye](https://github.com/xzycd/xzycd/tree/backup/iris) stays a backup, as a tag.

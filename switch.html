@@ -9,8 +9,8 @@
   main{width:min(100% - 32px,960px);padding:24px 0}
   h1{margin:0;font-size:22px;font-weight:500}
   p{margin:4px 0 20px;color:#98a1ac}
-  div{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-  @media(max-width:650px){div{grid-template-columns:1fr 1fr;gap:20px 12px}}
+  div{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+  @media(max-width:650px){div{grid-template-columns:repeat(6,1fr);gap:20px 12px}div a{grid-column:span 2}div a:nth-child(4){grid-column:2/span 2}}
   a{color:#98a1ac;text-decoration:none;display:block}
   span{display:flex;align-items:center;gap:8px;min-height:44px}
   span::before{content:"";width:10px;height:10px;background:var(--ink)}
@@ -19,6 +19,7 @@
   a:hover,a[aria-current]{color:#fff}
   a[aria-current] img{outline:3px solid var(--ink)}
   a[aria-current] span::after{content:"on your profile";color:var(--ink)}
+  @media(max-width:650px){a[aria-current] span::after{content:"live"}}
   :focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 </style>
 <main>
@@ -27,6 +28,7 @@
   <div>
     <a data-theme="oni" style="--ink:#ef3920"><img src="oni/cat-small-still.svg" alt=""><span>oni</span></a>
     <a data-theme="moth" style="--ink:#ff8700"><img src="moth/cat-small-still.svg" alt=""><span>moth</span></a>
+    <a data-theme="skeleton" style="--ink:#4f7dff"><img src="skeleton/cat-small-still.svg" alt=""><span>skeleton</span></a>
     <a data-theme="runner" style="--ink:#ff521b"><img src="runner/cat-small-still.svg" alt=""><span>runner</span></a>
     <a data-theme="sakura" style="--ink:#ff91b5"><img src="cat-small-still.svg" alt=""><span>sakura</span></a>
   </div>
