@@ -15,17 +15,17 @@ def version():
 
 
 def select(readme, theme):
-    if theme not in ("moth", "oni", "runner", "sakura"):
+    if theme not in ("moth", "oni", "runner", "sakura", "seasonal"):
         raise ValueError(f"Unknown profile theme {theme!r}")
     readme = re.sub(r'\.svg\?v=\w+"', '.svg"', readme)
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
-        rf'href="{re.escape(SITE)}(?:#(?:moth|oni|runner|sakura))?"',
+        rf'href="{re.escape(SITE)}(?:#(?:moth|oni|runner|seasonal|sakura))?"',
         f'href="{SITE}#{theme}"',
         readme,
     )
     text, images = re.subn(
-        rf'{re.escape(SITE)}(?:(?:moth|oni|runner)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
+        rf'{re.escape(SITE)}(?:(?:moth|oni|runner|seasonal)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
         SITE + prefix,
         text,
     )
@@ -48,6 +48,8 @@ def select(readme, theme):
     )
     if theme == "moth":
         labels[0] = "xzycd. A death's-head moth. Each wing scale is a day of contributions."
+    if theme == "seasonal":
+        labels[0] = "xzycd. Seasonal artwork and contributions in the past year."
     if theme == "runner":
         labels[0] = "xzycd. A sighthound at full gallop, trailing an orange ribbon."
     if theme == "sakura":

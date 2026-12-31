@@ -30,9 +30,11 @@
     <a data-theme="runner" style="--ink:#ff521b"><img src="runner/cat-small-still.svg" alt=""><span>runner</span></a>
     <a data-theme="sakura" style="--ink:#ff91b5"><img src="cat-small-still.svg" alt=""><span>sakura</span></a>
   </div>
+  <p><a data-theme="seasonal" style="--ink:#ffeedc"><span>seasonal · currently CURRENT_SEASON</span></a></p>
+  <p><a href="studio.html">Preview, replay and export artwork ↗</a></p>
 </main>
 <script>
-  const links = document.querySelectorAll("a");
+  const links = document.querySelectorAll("a[data-theme]");
   for (const link of links) {
     const title = encodeURIComponent("theme: " + link.dataset.theme);
     link.href = `https://github.com/xzycd/xzycd/issues/new?title=${title}&body=Submit%20to%20switch.`;

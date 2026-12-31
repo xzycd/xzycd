@@ -2,6 +2,7 @@
 
 from base64 import b64encode
 from functools import lru_cache
+from math import hypot
 from pathlib import Path
 from random import Random
 
@@ -17,7 +18,7 @@ CELL = 4
 SIDE = 184
 STEP = 0.08  # seconds between two bands of the front
 
-HAND = Nib(36, 3.8, 0.6, 40, 0, True, 1.6)
+HAND = Nib(29, 3.8, 0.6, 40, 0, True, 1.6)
 SMALL = Nib(7, 2.3, 0.7, 40, 0, True, 2)
 NAME = Nib(9, 2.9, 0.6, 40, 0, True, 1.9)
 FIGURE = Nib(10, 3, 0.7, 40, 0, True, 1.4)
@@ -62,15 +63,28 @@ PHONE = (
 
 @lru_cache(None)
 def ignition():
-    """Band of the front, bottom to top, in which each cell of the portrait catches."""
+    """Flames catch at the two eyes of the mask and spread out through the grain."""
     octaves = [(lattice(736 + k), 2**k / 22, 0.5**k) for k in range(4)]
     heat = {}
     for y in range(SIDE):
         for x in range(SIDE):
             n = sum(w * noise(g, x * f, y * f) for g, f, w in octaves) / 1.875
-            heat[x, y] = (SIDE - y) / SIDE * 0.62 + x / SIDE * 0.1 + n * 0.32 + bayer(x, y) * 0.02
+            distance = min(abs(x - 37), abs(x - 72))
+            radius = hypot(max(0, distance - 12), (y - 74) * 1.15) + 0.1 * distance
+            heat[x, y] = radius + min(12 + radius, 42) * (n - 0.5) + bayer(x, y) * 2
     low, high = min(heat.values()), max(heat.values())
-    return {p: round((0.3 + 2.6 * (t - low) / (high - low)) / STEP) for p, t in heat.items()}
+    return {p: round((0.3 + 2.9 * (t - low) / (high - low)) / STEP) for p, t in heat.items()}
+
+
+def burn(band):
+    start = STEP * band
+    end = 12 - start - 0.2
+    steps = [(start, FIRE[0]), (start + 0.07, FIRE[1]), (start + 0.12, FIRE[2]),
+             (start + 0.16, FIRE[3]), (start + 0.2, "transparent"),
+             (end, FIRE[3]), (end + 0.04, FIRE[2]), (end + 0.08, FIRE[1]),
+             (end + 0.13, FIRE[0]), (end + 0.2, "#000")]
+    keys = "".join(f"{t * 100 / 12:.2f}%{{stroke:{color}}}" for t, color in steps)
+    return f"@keyframes burn{band}{{0%{{stroke:#000}}{keys}}}"
 
 
 def cover(top, bottom):
@@ -79,10 +93,11 @@ def cover(top, bottom):
         if top - CELL < y * CELL < bottom:
             bands.setdefault(band, []).append((x, y))
     paths = "".join(
-        f'<path style="animation-delay:{band * STEP:.2f}s" d="{strokes(cells)}"/>'
+        f'<path style="animation-name:burn{band}" d="{strokes(cells)}"/>'
         for band, cells in sorted(bands.items())
     )
-    return f'<g transform="scale({CELL})"><g class="intro">{paths}</g></g>'
+    keys = "".join(burn(band) for band in sorted(bands))
+    return f'<g transform="scale({CELL})"><style>{keys}</style><g class="intro">{paths}</g></g>'
 
 
 def embers(left, top, bottom):
@@ -90,16 +105,18 @@ def embers(left, top, bottom):
     cells = sorted(ignition())
     for k in range(120):
         x, y = rng.choice(cells)
-        start = ignition()[x, y] * STEP + (8.05 if k >= 24 else 0.24) + rng.random() * 0.2
+        delay = ignition()[x, y] * STEP
+        start = (11.8 - delay if k >= 24 else delay + 0.2) + rng.random() * 0.12
         heavy = rng.random() < 0.3
         rise = rng.randrange(24, 60) if heavy else rng.randrange(70, 230)
         size = 8 if heavy else 4
         px, py = left + x * CELL, y * CELL
+        drift, sway = rng.randrange(-60, 30), rng.randrange(-14, 15)
         if py - rise > bottom or py < top - size:
             continue
         sparks.append(
             f'<rect x="{px}" y="{py}" width="{size}" height="{size}" style="animation-delay:{start:.2f}s;'
-            f'--x:{rng.randrange(-60, 30)}px;--y:-{rise}px;--s:{rng.randrange(-14, 15)}px"/>'
+            f'--x:{drift}px;--y:-{rise}px;--s:{sway}px"/>'
         )
     return f'<g class="ember">{"".join(sparks)}</g>'
 
@@ -156,7 +173,7 @@ def signature(total, light, x, y, unit):
         for text, line, color in (("contributions", 9, PAPER), ("in the past year", 22, SHADE))
     )
     return (
-        f'<g transform="translate({x} {y}) scale({unit})">{carved(hand, light)}</g>'
+        f'<g transform="translate({x} {y}) scale({unit})"><g class="handle">{carved(hand, light)}</g></g>'
         f'<g transform="translate({x + 4} {y + 30 * unit:g}) scale(4)"><g class="seal">{stamp}</g>{words}</g>'
     )
 
@@ -177,7 +194,7 @@ def rows(plan, names, top, bottom):
 def render(svg, total, narrow):
     title = f"xzycd. {total:,} contributions in the past year."
     if narrow:
-        body = portrait("oni", 0, 736, 0, 736, 0) + signature(total, (0, -1), 44, 976, 4)
+        body = portrait("oni", 0, 736, 0, 736, 0) + signature(total, (0, -1), 44, 956, 4)
         files = {"cat": svg(736, 1220, title, body, CSS)}
         for name, top in (("hemlock", 0), ("gatecrash", 150)):
             art = rows(PHONE, {"hemlock": (52, 23), "gatecrash": (52, 60)}, top, top + 150)
@@ -189,7 +206,7 @@ def render(svg, total, narrow):
         body = portrait(*CROPS.get(name, ("oni", 0, 736)), top, bottom, 640)
         body += rows(DESK, {"hemlock": (50, 142), "gatecrash": (50, 173)}, top, bottom)
         if top == 0:
-            body += signature(total, (1, 0), 56, 214, 3.5)
+            body += signature(total, (1, 0), 56, 208, 3.5)
         label = title if top == 0 else name
         files[name] = svg(1376, height, label, f'<g transform="translate(0 -{top})">{body}</g>', CSS)
     return files
@@ -197,12 +214,9 @@ def render(svg, total, narrow):
 
 CSS = f"""
 .intro path{{fill:none;stroke:#000;stroke-width:2.4;stroke-linecap:square;shape-rendering:crispEdges;
-animation:burn 12s step-end infinite backwards}}
-@keyframes burn{{0%{{stroke:#000}}.01%{{stroke:{FIRE[0]}}}.6%{{stroke:{FIRE[1]}}}1.05%{{stroke:{FIRE[2]}}}
-1.4%{{stroke:{FIRE[3]}}}1.65%{{opacity:0}}66.6%{{opacity:1;stroke:{FIRE[3]}}}66.85%{{stroke:{FIRE[2]}}}
-67.2%{{stroke:{FIRE[1]}}}67.6%{{stroke:{FIRE[0]}}}68%,100%{{stroke:#000}}}}
+animation:12s step-end infinite backwards}}
 .face{{animation:face 12s step-end infinite}}
-@keyframes face{{0%,93%{{opacity:0}}2.4%{{opacity:1}}}}
+@keyframes face{{0%,98%{{opacity:0}}2.4%{{opacity:1}}}}
 .ember rect{{opacity:0;animation:rise 12s infinite backwards;animation-timing-function:steps(3)}}
 @keyframes rise{{0%{{opacity:0}}.01%{{opacity:1;fill:{FIRE[3]};transform:none}}
 2.5%{{fill:{FIRE[2]};transform:translate(var(--s),calc(var(--y)*.45))}}

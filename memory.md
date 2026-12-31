@@ -8,9 +8,15 @@
 
 [Moth](https://xzycd.github.io/xzycd/#moth) is a death's-head moth drawn from the year itself. Each wing patch is one day, with weekdays running between the veins. The older half fills the hindwings and the recent half runs out to the wingtips. Four tones show the count, and orange marks 15 or more. Keep empty days dark but visible so the shape holds in a quiet year. The source is [moth.py](moth.py).
 
-[Runner](https://xzycd.github.io/xzycd/#runner) is a sighthound at full gallop, lit from behind. [runner.py](runner.py) poses a jointed rig through 15 frames of a double-suspension gallop and draws each one as a black shape with a bone edge. The orange ribbon is simulated cloth and the only accent. Keep the ground to a few scrolling marks. A tap makes the hound surge.
+[Runner](https://xzycd.github.io/xzycd/#runner) is a sighthound at full gallop, lit from behind. [runner.py](runner.py) poses a jointed rig through 24 frames of a double-suspension gallop and draws each one as a black shape with a bone edge. The orange ribbon is simulated cloth and the only accent. Keep the ground to a few scrolling marks. A tap makes the hound surge.
 
 [Sakura](https://xzycd.github.io/xzycd/#sakura) is the painted tabby on its computer, with a joined-up handle and petals that settle on the letters. [sakura.py](sakura.py) moves the ear, tail, eyelids and screen as separate pieces of [art/sakura.webp](art/sakura.webp). After a change to `art/desk.webp`, run `python3 art/cut.py` with Pillow installed and paste the table it prints into `sakura.py`. Tap the cat to make it purr.
+
+Leave Moth live unless A asks to switch. The switcher also offers an opt-in seasonal profile. Each build uses Oni in January–March and October–December, Sakura in April–June and Runner in July–September. It only changes the seasonal URLs.
+
+[Studio](https://xzycd.github.io/xzycd/studio.html) edits previews locally, exports animated SVG or still PNG, and replays daily contribution counts. The public GitHub calendars from 2021–2026 are in `years.json`. The current rolling calendar overwrites overlapping days at build time. Archive each completed year before it leaves the rolling window. Studio settings never update the README.
+
+Run `node tests/art.cjs /path/to/chromium` after rendering and `node tests/studio.cjs /path/to/chromium http://127.0.0.1:8000/` while serving the output. Both need playwright-core for tests only.
 
 The links under the projects change the preview for that visitor.
 
