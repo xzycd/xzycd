@@ -4,7 +4,7 @@ from functools import lru_cache
 from math import atan2, cos, floor, hypot, pi, sin
 from random import Random
 
-from pen import Nib, letters, runs, write
+from pen import Nib, letters, runs, strokes, write
 
 BONE = "#fff4e6"
 EMBER = "#ff8700"
@@ -92,34 +92,75 @@ def emerge(pixels):
     return [sum(near(k)) / len(near(k)) for k in range(VEINS)]
 
 
-def wing(days):
-    first = min(days)
-    first = first.toordinal() - (first.weekday() + 1) % 7
-    grid = {divmod(day.toordinal() - first, 7): count for day, count in days.items()}
-    recent = max(week for week, _ in grid) + 1 - SPLIT
+REACH = 18  # how far under the forewing the hindwing continues, for when the forewing lifts
+
+
+@lru_cache(None)
+def layout(recent):
+    """Every wing pixel as (x, y): u, v, place within the week, nearest vein, week, weekday."""
     fore, hind, covered = raster(FORE), raster(HIND), hidden()
+    tucked = {}
     for cell, (u, v) in list(hind.items()):
         top = covered[int(u * COLUMNS)]
-        hind[cell] = u, max(0, (v - top) / (1 - top))
         if cell in fore:
             del hind[cell]
-    groups = {}
+            if (cell[0], cell[1] + REACH) not in fore:
+                tucked[cell] = u, v
+        else:
+            hind[cell] = u, max(0, (v - top) / (1 - top))
+    wings = []
     for shape, pixels, start, weeks in ((HIND, hind, 0, SPLIT), (FORE, fore, SPLIT, recent)):
-        roots = emerge(pixels)
-        for (x, y), (u, v) in pixels.items():
+        roots, cells = emerge(pixels), {}
+        for cell, (u, v) in pixels.items():
             top, bottom = surface(shape, u, 0 if start else covered[int(u * COLUMNS)]), surface(shape, u, 1)
             chord = hypot(top[0] - bottom[0], top[1] - bottom[1])
             edge = v * 7 - round(v * 7)
             rib = abs(edge) / 7 * chord if chord > 24 and 0.05 < v < 0.95 else 9
             root = roots[min(VEINS - 1, int(v * VEINS))]
             along = min(0.9999, max(0, u - root) / (0.972 - root)) ** 0.86 * weeks
-            week, weekday = start + int(along), min(6, int(v * 7))
-            color = shade(grid.get((week, weekday), 0), x, y, u, v, along % 1, rib)
-            groups.setdefault(week, {}).setdefault(color, []).append((x, y))
-    return "".join(
-        f'<g class="week" style="--w:{week}">{fill(tones)}</g>'
-        for week, tones in sorted(groups.items())
-    )
+            cells[cell] = u, v, along % 1, rib, start + int(along), min(6, int(v * 7))
+        wings.append(cells)
+    return wings, tucked
+
+
+def calendar(days):
+    """Days keyed by the week and weekday that place them on the wing."""
+    first = min(days).toordinal()
+    first -= (min(days).weekday() + 1) % 7
+    return {divmod(day.toordinal() - first, 7): day for day in days}
+
+
+def wings(days):
+    """The hindwing and the forewing, each week a group of its own."""
+    grid = calendar(days)
+    pair, tucked = layout(max(week for week, _ in grid) + 1 - SPLIT)
+    under = {}
+    for (x, y), (u, v) in tucked.items():
+        under.setdefault(shade(0, x, y, min(u, 0.97), v, 0.5, 9), []).append((x, y))
+    out = []
+    for cells in pair:
+        groups = {}
+        for (x, y), (u, v, band, rib, *at) in cells.items():
+            color = shade(days.get(grid.get(tuple(at)), 0), x, y, u, v, band, rib)
+            if color == "#000000" and (x, y) in tucked:
+                color = "#000"
+            groups.setdefault(at[0], {}).setdefault(color, []).append((x, y))
+        out.append("".join(
+            f'<g class="week" style="--w:{week}">{fill(tones)}</g>' for week, tones in sorted(groups.items())
+        ))
+    last = max(week for week, _ in grid)
+    return f'<g class="week" style="--w:{last}">{fill(under)}</g>' + out[0], out[1]
+
+
+def patches(days):
+    """Each day's patch on the right wing, for the page to point at: date, count, wing, path."""
+    grid, found = calendar(days), {}
+    pair, _ = layout(max(week for week, _ in grid) + 1 - SPLIT)
+    for name, cells in zip(("hind", "fore"), pair):
+        for cell, (*_, week, weekday) in cells.items():
+            if (week, weekday) in grid:
+                found.setdefault((grid[week, weekday], name), []).append(cell)
+    return [[str(day), days[day], name, strokes(cells)] for (day, name), cells in sorted(found.items())]
 
 
 def fill(tones):
@@ -151,9 +192,32 @@ def skull(x, y):
     return BONE
 
 
+def tint(points):
+    tones = {}
+    for point, color in points.items():
+        tones.setdefault(color, []).append(point)
+    return tones
+
+
+@lru_cache(None)
+def antenna():
+    """The right antenna, by colour."""
+    points = {}
+    for k in range(90):
+        t = k / 89
+        x, y = 5 + 37 * t**0.82, 38 - 34 * t + 9 * t * t
+        points[floor(x), floor(y)] = BONE
+        if t < 0.85:
+            points[floor(x), floor(y + 1)] = SILVER
+        if k % 4 == 0 and 0.1 < t < 0.92:
+            for j in range(1, 4):
+                points[floor(x + j * 0.35), floor(y + 1 + j)] = ASH
+    return tint(points)
+
+
 @lru_cache(None)
 def body():
-    """Every pixel of the thorax, abdomen, antennae and eyes, by colour."""
+    """Every pixel of the thorax, abdomen and eyes, by colour."""
     rng = Random(7)
     points = {}
 
@@ -193,32 +257,29 @@ def body():
             if tone:
                 put(x, y + 62, tone)
     for side in (-1, 1):
-        for k in range(90):
-            t = k / 89
-            x, y = 5 + 37 * t**0.82, 38 - 34 * t + 9 * t * t
-            put(side * x, y, BONE)
-            if t < 0.85:
-                put(side * x, y + 1, SILVER)
-            if k % 4 == 0 and 0.1 < t < 0.92:
-                for j in range(1, 4):
-                    put(side * (x + j * 0.35), y + 1 + j, ASH)
         for i in range(-3, 4):
             for j in range(-3, 4):
                 if i * i + j * j < 11:
                     put(side * 6.5 + i, 41 + j, BONE if (i, j) == (-1, -2) else EMBER if j < 1 else RUST)
-    tones = {}
-    for point, color in points.items():
-        tones.setdefault(color, []).append(point)
-    return tones
+    return tint(points)
+
+
+def shadow(shape):
+    """The outline of the wing's margin. Scaled up from the root, it passes over week after week."""
+    points = [surface(shape, 1, i / 24) for i in range(25)]
+    path = "L".join(f"{x:.0f} {y:.0f}" for x, y in points)
+    return f'<path class="shade" d="M{path}"/>'
 
 
 def moth(days):
+    hind, fore = wings(days)
     trunk = "".join(f'<path fill="{c}" d="{runs(p)}"/>' for c, p in sorted(body().items()))
+    side = '<g class="hind"><use xlink:href="#hind"/></g><g class="fore"><use xlink:href="#fore"/></g>'
+    feeler = f'<g class="feel">{fill(antenna())}</g>'
     return (
-        f'<defs><g id="wing">{wing(days)}</g></defs>'
-        '<g class="beat"><use xlink:href="#wing"/></g>'
-        '<g transform="scale(-1 1)"><g class="beat"><use xlink:href="#wing"/></g></g>'
-        f'<g class="breath">{trunk}</g>'
+        f'<defs><g id="hind">{hind}{shadow(HIND)}</g><g id="fore">{fore}{shadow(FORE)}</g></defs>'
+        f'<g id="wings">{side}<g transform="scale(-1 1)">{side}</g></g>'
+        f'<g class="breath">{feeler}<g class="left" transform="scale(-1 1)">{feeler}</g>{trunk}</g>'
     )
 
 
@@ -244,11 +305,12 @@ def scene(svg, total, days, narrow):
         unit, left, right, base, small = 3.5, 84, 1588, 704, 3
     label = "contributions in the past year"
     room = 82 if narrow else 72  # pixels between the count's right edge and the handle or wing
-    numerals = TEXTURA._replace(size=26 * min(1, room / letters(count, TEXTURA)[1]))
-    type_ = line("xzycd", TEXTURA._replace(size=26 if narrow else 22), unit, left, base, BONE)
-    type_ += line(count, numerals, unit, right, base - (0 if narrow else 114 + 18 * (total > 999)), EMBER, True)
+    name = TEXTURA._replace(size=26 if narrow else 22)
+    numerals = name._replace(size=name.size * min(1, room / letters(count, name)[1]))
+    type_ = f'<g class="handle">{line("xzycd", name, unit, left, base, BONE)}</g>'
+    type_ += line(count, numerals, unit, right, base - (0 if narrow else 114), EMBER, True)
     if narrow:
-        type_ += line(label, HAND, small, right, base + 140, SILVER, True)
+        type_ += f'<g class="year">{line(label, HAND, small, right, base + 140, SILVER, True)}</g>'
     else:
         type_ += line("contributions", HAND, small, right, base - 50, SILVER, True)
         type_ += line("in the past year", HAND, small, right, base, ASH, True)
@@ -279,15 +341,26 @@ def render(svg, total, days, projects, narrow):
 
 
 CSS = """
-.week{animation:settle .45s steps(4) backwards,shade 12s step-end infinite;
-animation-delay:calc(var(--w)*32ms),calc(4s + var(--w)*48ms)}
+.week{animation:settle .45s calc(var(--w)*32ms) steps(4) backwards}
 @keyframes settle{from{opacity:.2;transform:translate(14px,-8px)}}
-@keyframes shade{0%{opacity:.5}2.4%,100%{opacity:1}}
-.beat{animation:beat 6s steps(6) infinite}
-@keyframes beat{0%,62%,78%,94%,100%{transform:none}
-70%{transform:scaleX(.84) skewY(-2deg)}86%{transform:scaleX(.9) skewY(-1deg)}}
+.shade{fill:none;stroke:#000;stroke-opacity:.5;stroke-width:14;vector-effect:non-scaling-stroke;opacity:0;
+transform-origin:8px 60px;animation:pass 12s 4s steps(24) infinite}
+#fore .shade{animation-delay:5.2s}
+@keyframes pass{0%{opacity:1;transform:scale(.12)}12%{opacity:1;transform:none}12.1%,100%{opacity:0;transform:none}}
+.fore,.hind{transform-origin:8px 58px;animation:lift 6s steps(5) infinite}
+.hind{transform-origin:8px 78px;animation:trail 6s .09s steps(5) infinite}
+@keyframes lift{0%,60%,82%,96%,100%{transform:none}66%{transform:rotate(6deg) scaleX(.86)}
+72%{transform:rotate(-2.5deg) scaleX(.96)}89%{transform:rotate(3deg) scaleX(.95)}}
+@keyframes trail{0%,60%,82%,96%,100%{transform:none}66%{transform:rotate(3deg) scaleX(.9)}
+72%{transform:rotate(1deg) scaleX(.97)}89%{transform:rotate(1deg) scaleX(.96)}}
 .breath{animation:breath 6s steps(2) infinite}
 @keyframes breath{0%,60%,100%{transform:none}72%{transform:translateY(1px)}}
-.purr .beat{animation:flutter .23s steps(4) 6}
-@keyframes flutter{50%{transform:scaleX(.66) skewY(-3deg)}}
+.feel{transform-origin:5px 38px;animation:feel 7.3s steps(3) infinite}
+.left .feel{animation-duration:9.1s;animation-delay:-3s}
+@keyframes feel{0%,70%,79%,90%,100%{transform:none}73%{transform:rotate(9deg)}76%{transform:rotate(-4deg)}94%{transform:rotate(5deg)}}
+.reading .year{visibility:hidden}
+.purr .fore,.purr .hind{animation:flutter .24s steps(4) 6}
+.purr .hind{animation-delay:.03s}
+@keyframes flutter{50%{transform:rotate(8deg) scaleX(.68)}}
+.purr .feel{animation:feel .5s linear 3}
 """

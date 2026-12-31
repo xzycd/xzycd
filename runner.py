@@ -475,18 +475,6 @@ def letters(text, nib, color, x, y, unit, anchor=0):
     return f'<path fill="{color}" transform="translate({x:g} {y:g}) scale({unit:g})" d="{path}"/>', width * unit
 
 
-def breakwater(narrow):
-    x, y = (292, 34) if narrow else (465, 59)
-    return (
-        f'<g transform="translate({x} {y})" shape-rendering="crispEdges">'
-        '<path fill="#302a24" d="M-45 0h62v1h-62zM-24 3h7v1h-7zM-11 5h14v1h-14zM10 3h18v1h-18z'
-        'M-13 0v-2h10v-9h-1v-1h8v1H3v10h4v1zM-3-15v-1h2v-2h2v2h2v1z"/>'
-        '<path fill="#61574d" d="M-3-11h2v9h-2zM-4-12h6v1h-6z"/>'
-        '<path fill="#efe5d3" d="M-2-15h4v2h-4zM-4 2h3v1h-3z"/>'
-        '</g>'
-    )
-
-
 def scene(svg, total, narrow):
     unit = 3 if narrow else 3.2
     width, height = (1000, 980) if narrow else (1672, 640)
@@ -506,7 +494,6 @@ def scene(svg, total, narrow):
             for text, y in (("contributions", 500), ("in the past year", 542))
         )
     run = (
-        f'<g transform="scale({unit:g})">{breakwater(narrow)}</g>'
         f'<g transform="translate(0 {base:g}) scale({stride:g})" shape-rendering="crispEdges" fill="none">'
         f"{floor(round(width / stride))}</g>"
         f'<g class="hound"><g transform="translate({place[0]:g} {place[1]:g}) scale({stride:g})" '

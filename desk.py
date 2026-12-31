@@ -81,7 +81,7 @@ def svg(width, height, title, scene, css=""):
 </svg>"""
 
 
-def build(source):
+def build(source, *past):
     total, days = Calendar().read(source)
     print(f"{total:,} contributions in {len(days)} days")
     for narrow in (False, True):
@@ -96,15 +96,19 @@ def build(source):
     for image in directory.glob("*.svg"):
         if image.name.startswith(("cat", "hemlock", "gatecrash")):
             copyfile(image, OUT / "seasonal" / image.name)
-    years = json.loads(Path("years.json").read_text())
-    for day, count in days.items():
+    # The rolling year comes last, because it is the fresher count for any day in both.
+    known = {}
+    for page in past:
+        known.update(Calendar().read(page)[1])
+    known.update(days)
+    years = {}
+    for day, count in sorted(known.items()):
         year = years.setdefault(str(day.year), {})
         if count:
             year[str(day)] = count
-        else:
-            year.pop(str(day), None)
     (OUT / "years.json").write_text(json.dumps(years, separators=(",", ":")))
     (OUT / "total.json").write_text(str(total))
+    (OUT / "moth" / "days.json").write_text(json.dumps(moth.patches(days), separators=(",", ":")))
     for page in ("index.html", "switch.html", "studio.html"):
         (OUT / page).write_text(Path(page).read_text().replace("CURRENT_SEASON", season))
 
@@ -126,4 +130,4 @@ def write_images(dest, suffix, files):
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).read_text())
+    build(*(Path(name).read_text() for name in sys.argv[1:]))
