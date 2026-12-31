@@ -23,7 +23,7 @@
 <header><h1>xzycd / studio</h1><a href="switch.html">theme switcher ↗</a></header>
 <img id="art" alt="Artwork preview">
 <section>
-  <select id="theme" aria-label="Theme"><option>oni</option><option>moth</option><option>skeleton</option><option>runner</option><option>sakura</option><option>seasonal</option></select>
+  <select id="theme" aria-label="Theme"><option>oni</option><option>moth</option><option>skeleton</option><option>source</option><option>sakura</option><option>seasonal</option></select>
   <select id="format" aria-label="Layout"><option>desktop</option><option>phone</option></select>
   <label>ink <input type="color" id="ink"></label>
   <label>name <input id="size" type="range" min="65" max="100" value="100"></label>
@@ -42,7 +42,7 @@
 <script type="module">
 const $ = id => document.getElementById(id);
 const theme=$("theme"),format=$("format"),ink=$("ink"),size=$("size"),still=$("still");
-const colors={oni:"#ef3920",moth:"#ff8700",skeleton:"#4f7dff",runner:"#ff521b",sakura:"#ff91b5"};
+const colors={oni:"#ef3920",moth:"#ff8700",skeleton:"#4f7dff",source:"#39d353",sakura:"#ff91b5"};
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 still.checked=calm;
 format.selectedIndex=innerWidth<620?1:0;

@@ -11,9 +11,9 @@ import xml.etree.ElementTree as ET
 
 import moth
 import oni
-import runner
 import sakura
 import skeleton
+import source
 
 OUT = Path("public")
 PROJECTS = {
@@ -82,17 +82,17 @@ def svg(width, height, title, scene, css=""):
 </svg>"""
 
 
-def build(source, *past):
-    total, days = Calendar().read(source)
+def build(rolling, *past):
+    total, days = Calendar().read(rolling)
     print(f"{total:,} contributions in {len(days)} days")
     for narrow in (False, True):
         suffix = "-small" if narrow else ""
         write_images(OUT / "oni", suffix, oni.render(svg, total, narrow))
         write_images(OUT / "moth", suffix, moth.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "skeleton", suffix, skeleton.render(svg, total, days, PROJECTS, narrow))
-        write_images(OUT / "runner", suffix, runner.render(svg, total, PROJECTS, narrow))
+        write_images(OUT / "source", suffix, source.render(svg, total, PROJECTS, narrow))
         write_images(OUT, suffix, sakura.render(svg, total, PROJECTS, narrow))
-    season = ("oni", "sakura", "runner", "oni")[(date.today().month - 1) // 3]
+    season = ("oni", "sakura", "source", "oni")[(date.today().month - 1) // 3]
     directory = OUT if season == "sakura" else OUT / season
     (OUT / "seasonal").mkdir(exist_ok=True)
     for image in directory.glob("*.svg"):
@@ -126,8 +126,6 @@ def write_images(dest, suffix, files):
             "</style>",
             "*{animation:none!important}.intro{display:none!important}</style>",
         )
-        if dest.name == "runner" and name == "cat":
-            still = re.sub(r'<g class="f" style="--i:[1-9]\d*">(?:<path [^>]+/>)+</g>', "", still)
         (dest / f"{name}{suffix}-still.svg").write_text(still)
 
 
