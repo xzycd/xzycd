@@ -16,23 +16,20 @@ async function check(browser, narrow) {
   }, ms);
   const opacity = selector => page.locator(selector).evaluate(node => +getComputedStyle(node).opacity);
 
-  await scene("runner/cat");
-  const poses = await page.evaluate(async () => {
-    const frames = [...document.querySelectorAll(".f")];
-    const seen = new Set();
-    for (let i = 0; i < 320; i++) {
-      await new Promise(requestAnimationFrame);
-      if (i === 110 || i === 200) document.documentElement.classList.toggle("purr");
-      const active = frames.filter(frame => +getComputedStyle(frame).opacity > 0);
-      if (active.length !== 1) throw Error(`${active.length} hounds at frame ${i}`);
-      seen.add(active[0]);
-    }
-    return seen.size;
-  });
-  assert.equal(poses, 24);
+  // How many rows are typed out: none at the start, all at the end or without motion.
+  const typed = () => page.locator(".r").evaluateAll(rows =>
+    rows.filter(row => ["none", "inset(-9px 0px)"].includes(getComputedStyle(row).clipPath)).length);
+  await scene("source/cat");
+  const rows = await page.locator(".r").count();
+  assert.ok(rows >= 100);
+  await seek(0);
+  assert.equal(await typed(), 0);
+  await seek(2500);
+  assert.ok(await typed() > 10 && await typed() < rows - 10);
+  await seek(6000);
+  assert.equal(await typed(), rows);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await page.locator(".f").evaluateAll(frames =>
-    frames.filter(frame => +getComputedStyle(frame).opacity > 0).length), 1);
+  assert.equal(await typed(), rows);
 
   await scene(narrow ? "oni/cat" : "oni/scene");
   assert.equal(await page.locator(".intro").isVisible(), false);

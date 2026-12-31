@@ -11,7 +11,7 @@ const fs = require("node:fs/promises");
       page.on("pageerror", e=>errors.push(e.message));
       await page.goto(url+"studio.html");
       await page.waitForSelector("#play:enabled");
-      for(const name of ["runner","sakura","seasonal","oni","skeleton","moth"]) {
+      for(const name of ["source","sakura","seasonal","oni","skeleton","moth"]) {
         await page.selectOption("#theme",name);
         await page.waitForSelector("#svg:enabled");
         await page.locator("#art").evaluate(img=>img.decode());
@@ -36,8 +36,8 @@ const fs = require("node:fs/promises");
       await page.locator("canvas").press("ArrowRight");
       assert.match(await page.getAttribute("#open","href"),/2021-01-02/);
       assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
-      await page.goto(url+"#runner");
-      for (const theme of ["runner","oni","skeleton","sakura","moth"]) {
+      await page.goto(url+"#source");
+      for (const theme of ["source","oni","skeleton","sakura","moth"]) {
         await page.click('nav a[href="#'+theme+'"]');
         await page.waitForFunction(t=>document.documentElement.dataset.theme===t &&
           document.querySelector("object").contentDocument?.querySelector("svg") &&
@@ -83,7 +83,7 @@ const fs = require("node:fs/promises");
       assert.equal(await page.innerText("#day"),"");
       // Days that arrive after the visitor has moved on must not land on another theme.
       await page.route("**/days.json",async route=>{await new Promise(r=>setTimeout(r,700)); await route.continue().catch(()=>{})});
-      await page.goto(url+"#runner");
+      await page.goto(url+"#source");
       await page.click('nav a[href="#moth"]');
       await page.waitForTimeout(250);
       await page.click('nav a[href="#oni"]');
@@ -125,6 +125,28 @@ const fs = require("node:fs/promises");
       assert.equal(held[0].from,pins.at(-3));
       assert.equal(await page.getAttribute("#day a","href"),`https://github.com/xzycd?tab=overview&from=${held[0].from}&to=${held[0].to}`);
       assert.match(await page.innerText("#day"),/^\d+ contributions?, .+ ↗$|^No contributions, .+ ↗$/);
+      // Nearly every row of code on the figure can be pointed at, and a held one links to its lines at a pinned commit.
+      await page.click('nav a[href="#source"]');
+      await page.waitForFunction(()=>document.querySelector("button").ariaLabel?.includes("line by line"));
+      const code = await page.evaluate(async()=>{
+        const art=document.querySelector("object"), svg=art.contentDocument, box=art.getBoundingClientRect();
+        await Promise.all(svg.getAnimations().filter(a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished));
+        const seen=new Set(), rows=svg.querySelectorAll(".r");
+        for(let y=1; y<box.height; y++) {
+          document.querySelector("button").dispatchEvent(new PointerEvent("pointermove",
+            {clientX:box.left+box.width*(innerWidth<651?.45:.72),clientY:box.top+y,pointerType:"mouse"}));
+          const row=svg.querySelector(".chosen"), text=document.querySelector("#day").textContent;
+          if(!row) continue;
+          const {code,from,to}=row.dataset;
+          if(text!==code+":"+(from===to?from:from+"–"+to)) throw Error(code+" "+from+" reads "+text);
+          seen.add(row);
+        }
+        return [seen.size,rows.length];
+      });
+      assert(code[0]>code[1]*.8,"Only "+code+" rows can be read");
+      await page.locator("button").press("ArrowUp");
+      assert.match(await page.getAttribute("#day a","href"),/^https:\/\/github\.com\/xzycd\/(hemlock|gatecrash|xzycd)\/blob\/[0-9a-f]{40}\/.+#L\d+-L\d+$/);
+      assert(await page.evaluate(()=>{const a=document.querySelector("#day a").getBoundingClientRect();return a.left>=0 && a.right<=innerWidth}));
       await page.click('nav a[href="#oni"]');
       await page.waitForFunction(()=>document.documentElement.dataset.theme==="oni" && document.querySelector("object").contentDocument?.querySelector("svg"));
       assert.equal(await page.innerText("#day"),"");
