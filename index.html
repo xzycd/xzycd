@@ -11,7 +11,6 @@
   :root[data-theme=oni]{--accent:#ef3920}
   :root[data-theme=moth]{--accent:#ff8700}
   @media(min-width:651px){
-    :root[data-theme=oni] section{position:relative}
     :root[data-theme=oni] object{aspect-ratio:1376/736}
     :root[data-theme=oni] section>a{position:absolute;left:0;width:46.5%;background:none;top:66.304%;height:17.935%}
     :root[data-theme=oni] section>a+a{top:84.239%;height:15.761%}
@@ -27,19 +26,25 @@
   nav a:last-child{--ink:#ff91b5}
   nav a[aria-current],nav a:hover{color:#fff}
   nav a[aria-current]::before{box-shadow:0 0 0 2px black,0 0 0 3px var(--ink)}
+  section,.stage{position:relative}
+  #day{position:absolute;bottom:4%;left:0;right:0;margin:0;text-align:center;pointer-events:none;color:#c4b8a8;
+       font:16px/24px "Helvetica Neue",Arial,sans-serif}
+  #day a{display:inline;width:auto;background:none;color:inherit;pointer-events:auto;text-underline-offset:4px}
+  #day a:hover{color:#fff}
+  #day b{font-weight:500;color:var(--accent)}
   a,button,img,object{display:block;width:100%;padding:0;border:0;background:#000}
   button{position:relative;cursor:pointer}
   object{pointer-events:none;aspect-ratio:1672/680}
   :root[data-theme=runner] object{aspect-ratio:1672/640}
   :root[data-theme=moth] object{aspect-ratio:1672/760}
   :focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-  @media(max-width:650px){object{aspect-ratio:1000/1170}:root[data-theme=oni] object{aspect-ratio:736/1220}:root[data-theme=runner] object{aspect-ratio:1000/980}:root[data-theme=moth] object{aspect-ratio:1000/830}}
+  @media(max-width:650px){#day{bottom:5%;padding:0 5.6%;text-align:right;font-size:min(16px,4.6vw);white-space:nowrap}object{aspect-ratio:1000/1170}:root[data-theme=oni] object{aspect-ratio:736/1220}:root[data-theme=runner] object{aspect-ratio:1000/980}:root[data-theme=moth] object{aspect-ratio:1000/830}}
 </style>
 <main>
   <section>
-  <button aria-label="Pet the cat">
+  <div class="stage"><button aria-label="Pet the cat">
     <object type="image/svg+xml" aria-hidden="true" tabindex="-1"></object>
-  </button>
+  </button><p id="day" role="status"></p></div>
   <a href="https://github.com/xzycd/hemlock"><img data-project="hemlock" alt="Hemlock. Check npm and PyPI packages."></a>
   <a href="https://github.com/xzycd/gatecrash"><img data-project="gatecrash" alt="Gatecrash. Replay requests across accounts."></a>
   </section>
@@ -56,20 +61,93 @@
     if (!calm.matches && document.documentElement.dataset.theme === "sakura")
       art.contentDocument?.documentElement.style.setProperty("--look", x);
   }
+  const spot = document.querySelector("#day");
+  let days = [], patch = new Map(), chosen = -1, held = false, request = 0;
+  // The wings are symmetrical, so one map of the right wing answers for both.
+  async function chart() {
+    const token = ++request, list = [], map = new Map();
+    if (document.documentElement.dataset.theme !== "moth") return;
+    const file = await fetch("moth/days.json", {cache:"no-cache"}).then(r => r.json()).catch(() => []);
+    if (token !== request) return;
+    for (const [date, count, wing, path] of file) {
+      if (list.at(-1)?.date !== date) list.push({date, count, paths:{}});
+      list.at(-1).paths[wing] = path;
+      let x = 0, y = 0;
+      for (const [, dx, dy, run] of path.matchAll(/m(-?[\d.]+) (-?[\d.]+)h(\d+)/gi)) {
+        x += +dx;
+        y += +dy;
+        for (let i = 0; i < +run; i++) map.set((x + i) + " " + Math.floor(y), list.length - 1);
+        x += +run;
+      }
+    }
+    days = list;
+    patch = map;
+  }
+  function choose(index, hold = false) {
+    chosen = index;
+    held = hold;
+    const day = days[index], svg = art.contentDocument;
+    svg?.querySelectorAll(".chosen").forEach(node => node.remove());
+    spot.replaceChildren();
+    svg?.documentElement.classList.toggle("reading", !!day);
+    if (!day) return;
+    // Changing the wing inside <defs> would restart every animation in its two copies.
+    for (const [wing, path] of Object.entries(day.paths)) {
+      for (const side of svg.querySelectorAll("." + wing)) {
+        for (const [color, width] of [["#000", 5], ["#fff", 1]]) {
+          const mark = svg.createElementNS("http://www.w3.org/2000/svg", "path");
+          mark.setAttribute("class", "chosen");
+          mark.setAttribute("d", path);
+          mark.setAttribute("stroke", color);
+          mark.setAttribute("stroke-width", width);
+          mark.setAttribute("stroke-linecap", width > 1 ? "square" : "butt");
+          side.append(mark);
+        }
+      }
+    }
+    const count = document.createElement("b");
+    count.textContent = day.count || "No";
+    const date = new Date(day.date).toLocaleDateString("en-GB", {timeZone:"UTC", weekday:"short", day:"numeric", month:"short", year:"numeric"}).replace(",", "");
+    const line = document.createElement(hold ? "a" : "span");
+    if (hold) line.href = `https://github.com/xzycd?tab=overview&from=${day.date}&to=${day.date}`;
+    line.append(count, ` contribution${day.count === 1 ? "" : "s"} on ${date}${hold ? " ↗" : ""}`);
+    spot.append(line);
+  }
+  function under(event) {
+    const wings = art.contentDocument?.getElementById("wings");
+    if (!wings || !patch.size) return -1;
+    const box = art.getBoundingClientRect();
+    const at = new DOMPoint(event.clientX - box.left, event.clientY - box.top).matrixTransform(wings.getScreenCTM().inverse());
+    return patch.get(Math.floor(Math.abs(at.x)) + " " + Math.floor(at.y)) ?? -1;
+  }
+  pet.onkeydown = event => {
+    const step = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+    if (!step || !days.length) return;
+    event.preventDefault();
+    choose(chosen < 0 ? days.length - 1 : Math.min(days.length - 1, Math.max(0, chosen + step)), true);
+  };
   pet.onpointermove = event => {
+    if (!held && event.pointerType === "mouse") {
+      const index = under(event);
+      if (index !== chosen) choose(index);
+    }
     const box = pet.getBoundingClientRect();
     look(Math.sign(Math.round(3 * ((event.clientX - box.left) / box.width - .5))));
   };
-  pet.onpointerleave = () => look(0);
+  pet.onpointerleave = () => {
+    look(0);
+    if (!held) choose(-1);
+  };
   function sleep() {
-    if (document.documentElement.dataset.theme === "moth") return;
     const root = art.contentDocument?.documentElement;
     if (root) root.style.setProperty("--play", document.hidden ? "paused" : "running");
   }
   document.addEventListener("visibilitychange", sleep);
-  pet.onclick = () => {
+  pet.onclick = event => {
     const cat = art.contentDocument?.documentElement;
     if (!cat) return;
+    const index = event.detail ? under(event) : -1;
+    choose(index, index >= 0 && !(held && index === chosen));
     if (document.documentElement.dataset.theme === "oni") {
       for (const animation of cat.getAnimations({subtree:true})) {
         animation.currentTime = 0;
@@ -89,6 +167,10 @@
       if (link.hash === "#" + theme) link.setAttribute("aria-current","true");
       else link.removeAttribute("aria-current");
     }
+    request++;
+    days = [];
+    patch = new Map();
+    choose(-1);
     const prefix = theme === "sakura" ? "" : theme + "/";
     const suffix = small.matches ? "-small" : "";
     const full = theme === "oni" && !small.matches;
@@ -102,20 +184,18 @@
   window.addEventListener("hashchange",load);
   art.onload = () => {
     const title = art.contentDocument?.querySelector("title")?.textContent || "xzycd.";
-    if (document.documentElement.dataset.theme !== "moth") {
-      const css = art.contentDocument.createElementNS("http://www.w3.org/2000/svg","style");
-      css.textContent = "*{animation-play-state:var(--play,running)!important}";
-      art.contentDocument.documentElement.append(css);
-      sleep();
-    }
-    const action = {oni:calm.matches ? "" : "Replay the portrait.",moth:calm.matches ? "" : "Startle the moth.",runner:calm.matches ? "" : "Spur the hound.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
+    const css = art.contentDocument.createElementNS("http://www.w3.org/2000/svg","style");
+    css.textContent = "*{animation-play-state:var(--play,running)!important}";
+    art.contentDocument.documentElement.append(css);
+    sleep();
+    chart();
+    const action = {oni:calm.matches ? "" : "Replay the portrait.",moth:"Arrow keys read the wings day by day." + (calm.matches ? "" : " Startle the moth."),runner:calm.matches ? "" : "Spur the hound.",sakura:"Pet the cat."}[document.documentElement.dataset.theme];
     pet.setAttribute("aria-label", `${title} ${action}`.trim());
   };
   load();
   small.onchange = load;
   setInterval(async () => {
     if (document.hidden) return;
-    if (document.documentElement.dataset.theme === "moth") return load();
     const total = await fetch("total.json", {cache:"no-cache"}).then(r => r.json()).catch(() => null);
     const title = art.contentDocument?.querySelector("title")?.textContent || "";
     if (Number.isInteger(total) && !title.includes(" " + total.toLocaleString("en-US") + " contributions")) {

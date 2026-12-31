@@ -16,6 +16,7 @@ on:
           - moth
           - runner
           - sakura
+          - seasonal
 
 permissions:
   contents: write

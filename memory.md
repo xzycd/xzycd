@@ -6,7 +6,7 @@
 
 [Oni](https://xzycd.github.io/xzycd/#oni) is the default. Keep A’s original 736 px JPEG intact. The three `art/oni-*.jpg` files are lossless cuts of it, one for each desktop slice, because GitHub’s image proxy sends SVG uncompressed. [oni.py](oni.py) burns it into view in about three seconds, holds it for five, then burns it away in a 12-second loop. The fire runs from char to deep red, accent red and cream, with no orange. The handle is heavy blackletter, the yearly count is cut out of a red seal, and a flowering branch from [branch.py](branch.py) carries one large blossom for each project. GitHub needs three horizontal slices for separate links. The desktop preview uses one scene with link overlays. Tap to replay and stamp the seal. Keep the two links lowercase and bare. The bio lives on GitHub. Keep the clock and chart off Oni. GitHub blocks force pushes and deletion on main and backup/iris. Keep normal pushes available to the theme workflow.
 
-[Moth](https://xzycd.github.io/xzycd/#moth) is a death's-head moth drawn from the year itself. Each wing patch is one day, with weekdays running between the veins. The older half fills the hindwings and the recent half runs out to the wingtips. Four tones show the count, and orange marks 15 or more. Keep empty days dark but visible so the shape holds in a quiet year. The source is [moth.py](moth.py).
+[Moth](https://xzycd.github.io/xzycd/#moth) is a death's-head moth drawn from the year itself. Each wing patch is one day, with weekdays running between the veins. The older half fills the hindwings and the recent half runs out to the wingtips. Four tones show the count, and orange marks 15 or more. Keep empty days dark but visible so the shape holds in a quiet year. The forewings and hindwings hinge separately and the antennae move on their own. One dark line sweeps each wing instead of a loop per week, which cut idle browser work by two thirds. On the page, point at a patch or use the arrow keys to read that day, and click to open it. The build writes the patches to `moth/days.json`. Draw anything extra beside the `<use>` copies, never inside `<defs>`, or every wing animation restarts. The source is [moth.py](moth.py).
 
 [Runner](https://xzycd.github.io/xzycd/#runner) is a sighthound at full gallop, lit from behind. [runner.py](runner.py) poses a jointed rig through 24 frames of a double-suspension gallop and draws each one as a black shape with a bone edge. The orange ribbon is simulated cloth and the only accent. Keep the ground to a few scrolling marks. A tap makes the hound surge.
 
@@ -14,13 +14,13 @@
 
 Leave Moth live unless A asks to switch. The switcher also offers an opt-in seasonal profile. Each build uses Oni in January–March and October–December, Sakura in April–June and Runner in July–September. It only changes the seasonal URLs.
 
-[Studio](https://xzycd.github.io/xzycd/studio.html) edits previews locally, exports animated SVG or still PNG, and replays daily contribution counts. The public GitHub calendars from 2021–2026 are in `years.json`. The current rolling calendar overwrites overlapping days at build time. Archive each completed year before it leaves the rolling window. Studio settings never update the README.
+[Studio](https://xzycd.github.io/xzycd/studio.html) edits previews locally, exports animated SVG or still PNG, and replays daily contribution counts. Each build fetches every year since 2021 from GitHub, and the rolling year wins where they overlap. Studio settings never update the README.
 
 Run `node tests/art.cjs /path/to/chromium` after rendering and `node tests/studio.cjs /path/to/chromium http://127.0.0.1:8000/` while serving the output. Both need playwright-core for tests only.
 
 The links under the projects change the preview for that visitor.
 
-To switch the public profile, open [the switcher](https://xzycd.github.io/xzycd/switch.html), tap a theme and submit the issue GitHub opens. The workflow acts only on issues opened by xzycd, then closes them. Without the page, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick `oni`, `moth`, `runner` or `sakura` and run it. The choice persists in the README links. Only collaborators with write access can run it by hand. [theme.py](theme.py) adds a version to each image address, taken from the art, because phones keep an image as long as its address stays the same. After changing any art, run `python3 theme.py` with the live theme once the new art has deployed, and push the README.
+To switch the public profile, open [the switcher](https://xzycd.github.io/xzycd/switch.html), tap a theme and submit the issue GitHub opens. The workflow acts only on issues opened by xzycd, then closes them. Without the page, open [Change profile theme](https://github.com/xzycd/xzycd/actions/workflows/theme.yml), choose **Run workflow** on `main`, pick a theme and run it. The choice persists in the README links. Only collaborators with write access can run it by hand. [theme.py](theme.py) adds a version to each image address, taken from the art, because phones keep an image as long as its address stays the same. After changing any art, run `python3 theme.py` with the live theme once the new art has deployed, and push the README.
 
 Keep every scene on pure black. Keep each project to one line of copy and make the entire row a link. Oni shows the names alone. `../cat-concept.png` and `../oni-concept.png` are the comps the first versions followed, and the recording at `../references/ScreenRecording_12-18-2026 04-55-38_1.mov` inspired their entrance. The current art has moved on from all three.
 
@@ -30,7 +30,8 @@ Keep every scene on pure black. Keep each project to one line of copy and make t
 
 ```sh
 curl -fsSL https://github.com/users/xzycd/contributions -o calendar.html
-python3 desk.py calendar.html
+for y in $(seq 2021 $(date +%Y)); do curl -fsSL "https://github.com/users/xzycd/contributions?from=$y-01-01&to=$y-12-31" -o year-$y.html; done
+python3 desk.py calendar.html year-*.html
 python3 -m http.server --directory public 8000
 ```
 
