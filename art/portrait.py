@@ -53,8 +53,19 @@ def light():
     dark = np.clip(1.15 - tone(5) / 0.3, 0, 1)
     inner = np.clip((grab(alpha, 16) - 0.55) / 0.3, 0, 1)  # leaves shine through at the hairline
     strands = inner * np.clip(0.1 + 2.1 * tone(2) + 5.5 * (tone(2) - tone(12)), 0.05, 0.75)
-    level = np.clip(np.maximum(level, dark * strands), 0.05, 1)
-    level *= solid * fade
+    level = np.clip(np.maximum(level, dark * strands), 0.05, 1) * solid
+    # Black hair on black would look like a cap, so all of it glows a little, more towards its edge. The cutout is
+    # faint where it falls past the cheek, and leaves show through on the other side, so only that side reaches out.
+    past = np.clip((x - 0.56) / 0.04, 0, 1)
+    body = np.clip((grab(alpha, 5) - 0.62 + 0.46 * past) / 0.2, 0, 1)
+    above = np.clip((0.49 - y) / 0.05, 0, 1)
+    # The photo keeps no strands in the shadow, so fine streaks follow the way it falls from the parting.
+    fall = (x - 0.545) / np.sqrt(y / 0.3 + 0.06)
+    knots = np.linspace(-1.2, 1.2, 220)
+    streak = np.interp(fall, knots, np.random.default_rng(4).random(220)) * 0.6
+    streak += np.interp(fall, knots[::5], np.random.default_rng(9).random(44)) * 0.6
+    glow = 0.02 + 0.36 * streak**3.2 + 0.1 * np.clip(1.25 - grab(alpha, 22), 0, 1)
+    level = np.maximum(level, dark * body * above * glow) * fade
     relief = grab(alpha, 60) * 0.75 + grab(grey, 26) * 0.7
     return level, relief
 
