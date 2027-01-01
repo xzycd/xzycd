@@ -1,10 +1,12 @@
-"""Write the profile picture as rows of code, lit and tinted by the photo.
+"""Write the profile picture as code: readable lines around the figure, which turn into fine rows across it.
 
 Needs Pillow and NumPy, so it runs by hand when the picture changes, never during the build.
-python3 art/portrait.py  (reads art/self.webp and this repo's Python files, writes art/source-*.webp)
+python3 art/portrait.py  (reads art/self.webp and its own text, writes art/source-*.webp)
 """
 
+import keyword
 from pathlib import Path
+import re
 import sys
 
 import numpy as np
@@ -19,8 +21,8 @@ MENLO = "/System/Library/Fonts/Menlo.ttc"
 SIDE = 900  # the picture's side while it is being worked on
 POLISH = 2.5, 0.12, 0.9  # blur radius, the contrast that counts as a feature, and the lift
 FINE = 4  # samples per output pixel, each way, because Menlo's hinted advances drift over a long row
-WEIGHT, QUALITY = 24, 30
-GAP = 0.6  # how brightly the spaces between letters glow, against full light on the letters
+WEIGHT, QUALITY = 30, 48
+GAP = 0.46  # how brightly the spaces between letters glow, against full light on the letters
 WARM = np.array([1, 0.92, 0.85])
 TINT = 1.3  # how much of the photo's own colour the code takes on
 
@@ -59,10 +61,11 @@ def light():
     above = np.clip((0.49 - y) / 0.05, 0, 1)
     # The photo keeps no strands in the shadow, so fine streaks follow the way it falls from the parting.
     fall = (x - 0.545) / np.sqrt(y / 0.3 + 0.06)
-    knots = np.linspace(-1.2, 1.2, 220)
-    streak = np.interp(fall, knots, np.random.default_rng(4).random(220)) * 0.6
-    streak += np.interp(fall, knots[::5], np.random.default_rng(9).random(44)) * 0.6
-    glow = 0.05 + 0.22 * streak**3.2 + 0.1 * np.clip(1.25 - grab(alpha, 22), 0, 1)
+    knots = np.linspace(-1.2, 1.2, 360)
+    streak = np.interp(fall, knots, np.random.default_rng(4).random(360)) * 0.6
+    streak += np.interp(fall, knots[::5], np.random.default_rng(9).random(72)) * 0.6
+    sheen = np.exp(-(((y - 0.13 - 1.3 * (x - 0.55) ** 2) / 0.07) ** 2)) + 0.6 * past * np.clip((y - 0.2) / 0.1, 0, 1)
+    glow = 0.045 + (0.08 + 0.3 * sheen) * streak**2.4 + 0.07 * np.clip(1.25 - grab(alpha, 22), 0, 1)
     level = np.maximum(level, dark * body * above * glow) * fade
     return polish(level)
 
@@ -82,10 +85,10 @@ def polish(level):
 
 
 class Type:
-    """Menlo Bold at one size, one bitmap per character, placed at exact fractional advances."""
+    """Menlo at one size, one bitmap per character, placed at exact fractional advances."""
 
-    def __init__(self, size, weight):
-        self.font = ImageFont.truetype(MENLO, size, index=1)
+    def __init__(self, size, weight, bold=True):
+        self.font = ImageFont.truetype(MENLO, size, index=int(bold))
         self.weight, self.cache = weight, {}
         self.ascent, self.descent = self.font.getmetrics()
 
@@ -136,31 +139,57 @@ def film(image):
     return np.clip(WARM * (1 + trust * TINT * (hue - hue[300:800, 200:700].mean((0, 1)))), 0, 1.1)
 
 
-def figure(narrow, level, tint):
-    d, (count, letter) = source.DENSITY[narrow], source.ROWS[narrow]
+def listing(narrow, width, height, d):
+    """This script's own text, set like an editor, with its keywords and strings picked out in the photo's colours."""
+    count, line, size, left, _ = source.LINES[narrow]
+    advance = size * source.ADVANCE * d * FINE
+    face, page = Type(size * d * FINE, 1, False), np.zeros((height, width, 3))
+    layers = {color: np.zeros((height * FINE, width * FINE), np.float32) for color in (source.CREAM, source.ROSE, source.SMOKE)}
+    for k, row in enumerate(source.listing(count)):
+        for match in re.finditer(r'f?"[^"]*"|[A-Za-z_]\w*|\d[\d.]*|\S', row):
+            word = match[0]
+            if not (word[0].isalnum() or word[0] in '_"'):
+                color = source.SMOKE
+            else:
+                color = source.ROSE if keyword.iskeyword(word) or word[0] == '"' else source.CREAM
+            face.write(layers[color], word, left * d * FINE + match.start() * advance, (k + 0.76) * line * d * FINE, advance)
+    for color, ink in layers.items():
+        page += shrink(ink)[..., None] * [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return page
+
+
+def figure(narrow, level, tint, matte):
+    d, (count, line, *_), (rows, letter) = source.DENSITY[narrow], source.LINES[narrow], source.ROWS[narrow]
     width, height = (round(n * d) for n in source.SIZE[narrow])
     x0, y0, scale = (n * d for n in source.PLACE[narrow])
-    lead, advance = 225 / count * scale * FINE, letter * scale * FINE
+    lead, advance = line / rows * d * FINE, letter * scale * FINE
     size = advance / source.ADVANCE
     face, ink = Type(size, round(size / WEIGHT)), np.zeros((height * FINE, width * FINE), np.float32)
     code = " ".join(" ".join(path.read_text().split()) for path in sorted(HERE.parent.glob("*.py")))
     fit = int(225 / letter) + 1
-    for i in range(count):
-        face.write(ink, code[i * fit : (i + 1) * fit], x0 * FINE, y0 * FINE + (i + 0.8) * lead, advance)
+    for i in range(count * rows):
+        face.write(ink, code[i * fit : (i + 1) * fit], x0 * FINE, (i + 0.8) * lead, advance)
     ink = shrink(ink)
     lay = lambda plane: resample(plane, width, height, x0, y0, scale)
     lit = np.clip(lay(level), 0, 1)
     gap = GAP * lit**1.25
-    color = (gap + ink * (lit - gap))[..., None] * np.dstack([lay(tint[..., k]) for k in range(3)])
+    body = (gap + ink * (lit - gap))[..., None] * np.dstack([lay(tint[..., k]) for k in range(3)])
+    # The readable lines sink away as they reach the figure, which would otherwise lose its outline.
+    near, over = lay(blur(matte, 26)), lay(blur(matte, 3))
+    y, x = np.mgrid[0:height, 0:width] / d
+    strength = np.interp(x, source.FADE[narrow][0], source.FADE[narrow][1]) * np.clip(1 - 1.5 * near, 0.12, 1) * np.clip(1 - 2.2 * over, 0, 1)
+    if not narrow:
+        strength *= 1 - np.clip((840 - x) / 240, 0, 1) * (y > 11 * line)
+    color = body + listing(narrow, width, height, d) * strength[..., None]
     return Image.fromarray((np.clip(color, 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 def main():
     photo = Image.open(HERE / "self.webp").resize((SIDE, SIDE), Image.LANCZOS)
-    level, tint = light(), film(photo)
+    level, tint, matte = light(), film(photo), grab(photo.getchannel("A"))
     for narrow in (False, True):
         path = HERE / f"source-{'narrow' if narrow else 'wide'}.webp"
-        figure(narrow, level, tint).save(path, quality=QUALITY, method=6)
+        figure(narrow, level, tint, matte).save(path, quality=QUALITY, method=6)
         print(path.name, path.stat().st_size, "bytes")
 
 
