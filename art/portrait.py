@@ -90,7 +90,6 @@ class Type:
     def __init__(self, size, weight, bold=True):
         self.font = ImageFont.truetype(MENLO, size, index=int(bold))
         self.weight, self.cache = weight, {}
-        self.ascent, self.descent = self.font.getmetrics()
 
     def glyph(self, char):
         if char not in self.cache:
@@ -102,7 +101,7 @@ class Type:
             self.cache[char] = np.asarray(image, np.float32) / 255, box[0] - pad, box[1] - pad
         return self.cache[char]
 
-    def write(self, canvas, text, x, y, advance, strength=1.0):
+    def write(self, canvas, text, x, y, advance):
         height, width = canvas.shape
         for i, char in enumerate(text):
             if char == " ":
@@ -114,7 +113,7 @@ class Type:
             if a >= c or b >= d:
                 continue
             spot = canvas[top + a : top + c, left + b : left + d]
-            spot += strength * ink[a:c, b:d] * (1 - spot)
+            spot += ink[a:c, b:d] * (1 - spot)
 
 
 def shrink(canvas):
