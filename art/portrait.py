@@ -1,39 +1,37 @@
-"""Prepare the portrait: the light that falls on the code, and the rows of code that bend over the body.
+"""Write the profile picture as rows of code, lit and tinted by the photo.
 
-Needs Pillow and NumPy, so it runs by hand when the picture or the code changes, never during the build.
-python3 art/portrait.py  (reads art/self.webp, fetches FILES at their commits, writes art/self-light.jpg and art/self.json)
+Needs Pillow and NumPy, so it runs by hand when the picture changes, never during the build.
+python3 art/portrait.py  (reads art/self.webp and this repo's Python files, writes art/source-*.webp)
 """
 
-import json
 from pathlib import Path
-from random import Random
-import re
-from urllib.request import urlopen
+import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = Path(__file__).parent
-FILES = (
-    ("hemlock", "ad9f5ae9b1cf40afe5538aede4e6b681095a4194", "hemlock/fingerprint.py"),
-    ("gatecrash", "b2d8d7bb1601c783cecb032005e2c6453dbb5951", "src/core/classify.ts"),
-    ("xzycd", "35876c0260c0d5c2e3ada0290ed19b28db0a5830", "skeleton.py"),
-)
+sys.path.insert(0, str(HERE.parent))
+
+import source  # noqa: E402
+
+MENLO = "/System/Library/Fonts/Menlo.ttc"
 SIDE = 900  # the picture's side while it is being worked on
-
-
-def lines(repo, commit, path):
-    """The file's lines of code with their numbers, without comments, imports or blank lines."""
-    text = urlopen(f"https://raw.githubusercontent.com/xzycd/{repo}/{commit}/{path}").read().decode()
-    text = re.sub(r'""".*?"""|/\*.*?\*/', lambda m: "\n" * m[0].count("\n"), text, flags=re.S)
-    for number, line in enumerate(text.split("\n"), 1):
-        line = " ".join(re.sub(r"(^|\s)(#|//)\s.*", "", line).split())
-        if len(line) > 3 and line.isascii() and not line.startswith(("import ", "from ", "export {")):
-            yield number, line
+POLISH = 2.5, 0.12, 0.9  # blur radius, the contrast that counts as a feature, and the lift
+FINE = 4  # samples per output pixel, each way, because Menlo's hinted advances drift over a long row
+WEIGHT, QUALITY = 24, 30
+GAP = 0.6  # how brightly the spaces between letters glow, against full light on the letters
+WARM = np.array([1, 0.92, 0.85])
+TINT = 1.3  # how much of the photo's own colour the code takes on
 
 
 def grab(image, blur=0):
     return np.asarray(image.filter(ImageFilter.GaussianBlur(blur)) if blur else image, dtype=float) / 255
+
+
+def soften(level):
+    """Roll the highlights off instead of cutting them, so the lit side of the face keeps its shape."""
+    return level / (1 + np.clip(level, 0, None) ** 4) ** 0.25 * 1.06
 
 
 def light():
@@ -53,7 +51,7 @@ def light():
     dark = np.clip(1.15 - tone(5) / 0.3, 0, 1)
     inner = np.clip((grab(alpha, 16) - 0.55) / 0.3, 0, 1)  # leaves shine through at the hairline
     strands = inner * np.clip(0.1 + 2.1 * tone(2) + 5.5 * (tone(2) - tone(12)), 0.05, 0.75)
-    level = np.clip(np.maximum(level, dark * strands), 0.05, 1) * solid
+    level = np.clip(soften(np.maximum(level, dark * strands)), 0.05, 1) * solid
     # Black hair on black would look like a cap, so all of it glows a little, more towards its edge. The cutout is
     # faint where it falls past the cheek, and leaves show through on the other side, so only that side reaches out.
     past = np.clip((x - 0.56) / 0.04, 0, 1)
@@ -64,48 +62,106 @@ def light():
     knots = np.linspace(-1.2, 1.2, 220)
     streak = np.interp(fall, knots, np.random.default_rng(4).random(220)) * 0.6
     streak += np.interp(fall, knots[::5], np.random.default_rng(9).random(44)) * 0.6
-    glow = 0.02 + 0.36 * streak**3.2 + 0.1 * np.clip(1.25 - grab(alpha, 22), 0, 1)
+    glow = 0.05 + 0.22 * streak**3.2 + 0.1 * np.clip(1.25 - grab(alpha, 22), 0, 1)
     level = np.maximum(level, dark * body * above * glow) * fade
-    relief = grab(alpha, 60) * 0.75 + grab(grey, 26) * 0.7
-    return level, relief
+    return polish(level)
 
 
-def setting(relief, count, letter, reach, bend, seed):
-    """Rows of code in picture units (0 to 225), each with the curve it follows."""
-    rng, rows, cursor = Random(seed), [], [0] * len(FILES)
-    code = [list(lines(*file)) for file in FILES]
-    lead = 225 / count
-    for r in range(count):
-        k = r * len(FILES) // count
-        base = (r + 0.8) * lead
-        start = -reach * rng.uniform(0.55, 1)
-        text, first, last = "", None, None
-        while len(text) * letter < 226 - start:
-            n, line = code[k][cursor[k] % len(code[k])]
-            cursor[k] += 1
-            if last and n < last:  # back at the top of the file, so the row starts over there
-                first, text = None, ""
-            first, last, text = first or n, n, text + line + " "
-        points = [f"{start:.0f} {base:.1f}"]
-        for x in range(0, 226, 15):
-            px, py = min(SIDE - 1, x * SIDE // 225), min(SIDE - 1, int(base * SIDE / 225))
-            points.append(f"{x} {base - bend * relief[py, px]:.1f}")
-        rows.append([k, first, last, text.strip()[: int((226 - start) / letter)], points])
-    return {"lead": round(lead, 3), "letter": letter, "rows": rows}
+def blur(plane, radius):
+    return grab(Image.fromarray((np.clip(plane, 0, 1) * 255).astype("uint8")), radius)
+
+
+def polish(level):
+    """Skin smoothed where its light is even, lashes, lips and seams kept sharp, and the body lifted a little."""
+    soft = blur(level, POLISH[0])
+    detail = level - soft
+    edge = np.clip(np.abs(detail) / POLISH[1], 0, 1)
+    y, x = np.mgrid[0:SIDE, 0:SIDE] / SIDE
+    face = np.exp(-((((x - 0.545) / 0.11) ** 2 + ((y - 0.27) / 0.1) ** 2) ** 2))
+    return np.clip(soft + detail * (0.3 + 0.7 * edge + 0.6 * face * edge), 0, 1) ** POLISH[2]
+
+
+class Type:
+    """Menlo Bold at one size, one bitmap per character, placed at exact fractional advances."""
+
+    def __init__(self, size, weight):
+        self.font = ImageFont.truetype(MENLO, size, index=1)
+        self.weight, self.cache = weight, {}
+        self.ascent, self.descent = self.font.getmetrics()
+
+    def glyph(self, char):
+        if char not in self.cache:
+            pad = self.weight + 2
+            box = self.font.getbbox(char, anchor="ls", stroke_width=self.weight)
+            image = Image.new("L", (box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad))
+            ImageDraw.Draw(image).text((pad - box[0], pad - box[1]), char, font=self.font, fill=255,
+                                       anchor="ls", stroke_width=self.weight, stroke_fill=255)
+            self.cache[char] = np.asarray(image, np.float32) / 255, box[0] - pad, box[1] - pad
+        return self.cache[char]
+
+    def write(self, canvas, text, x, y, advance, strength=1.0):
+        height, width = canvas.shape
+        for i, char in enumerate(text):
+            if char == " ":
+                continue
+            ink, dx, dy = self.glyph(char)
+            left, top = round(x + i * advance) + dx, round(y) + dy
+            a, b = max(0, -top), max(0, -left)
+            c, d = min(ink.shape[0], height - top), min(ink.shape[1], width - left)
+            if a >= c or b >= d:
+                continue
+            spot = canvas[top + a : top + c, left + b : left + d]
+            spot += strength * ink[a:c, b:d] * (1 - spot)
+
+
+def shrink(canvas):
+    h, w = canvas.shape
+    return canvas[: h // FINE * FINE, : w // FINE * FINE].reshape(h // FINE, FINE, w // FINE, FINE).mean((1, 3))
+
+
+def resample(level, width, height, x0, y0, scale):
+    """The light map, in picture units, laid onto the canvas."""
+    unit = SIDE / 225
+    image = Image.fromarray(level.astype(np.float32), "F")
+    box = (-x0 / scale * unit, -y0 / scale * unit, (width - x0) / scale * unit, (height - y0) / scale * unit)
+    return np.asarray(image.transform((width, height), Image.EXTENT, box, Image.BICUBIC, fillcolor=0))
+
+
+def film(image):
+    """The photo's colour without its brightness, smoothed so that no JPEG block shows, around a warm white."""
+    rgb = np.asarray(image.convert("RGB").filter(ImageFilter.GaussianBlur(7)), float) / 255
+    hue = rgb / np.maximum(rgb.mean(2, keepdims=True), 0.02)
+    hue[..., 1] = np.minimum(hue[..., 1], hue[..., ::2].mean(2))  # the night shot leaves green in the shadows
+    trust = np.clip(rgb.mean(2, keepdims=True) / 0.25, 0, 1)
+    return np.clip(WARM * (1 + trust * TINT * (hue - hue[300:800, 200:700].mean((0, 1)))), 0, 1.1)
+
+
+def figure(narrow, level, tint):
+    d, (count, letter) = source.DENSITY[narrow], source.ROWS[narrow]
+    width, height = (round(n * d) for n in source.SIZE[narrow])
+    x0, y0, scale = (n * d for n in source.PLACE[narrow])
+    lead, advance = 225 / count * scale * FINE, letter * scale * FINE
+    size = advance / source.ADVANCE
+    face, ink = Type(size, round(size / WEIGHT)), np.zeros((height * FINE, width * FINE), np.float32)
+    code = " ".join(" ".join(path.read_text().split()) for path in sorted(HERE.parent.glob("*.py")))
+    fit = int(225 / letter) + 1
+    for i in range(count):
+        face.write(ink, code[i * fit : (i + 1) * fit], x0 * FINE, y0 * FINE + (i + 0.8) * lead, advance)
+    ink = shrink(ink)
+    lay = lambda plane: resample(plane, width, height, x0, y0, scale)
+    lit = np.clip(lay(level), 0, 1)
+    gap = GAP * lit**1.25
+    color = (gap + ink * (lit - gap))[..., None] * np.dstack([lay(tint[..., k]) for k in range(3)])
+    return Image.fromarray((np.clip(color, 0, 1) * 255 + 0.5).astype(np.uint8))
 
 
 def main():
-    level, relief = light()
-    image = Image.fromarray((level * 255).astype("uint8")).resize((640, 640), Image.LANCZOS)
-    image.save(HERE / "self-light.jpg", quality=80, optimize=True)
-    data = {
-        "files": FILES,
-        "wide": setting(relief, 140, 0.98, 150, 6, 3),
-        "narrow": setting(relief, 112, 1.22, 0, 6, 3),
-        "code": [" ".join(line for _, line in lines(*file))[2000:9000] for file in FILES],
-    }
-    (HERE / "self.json").write_text(json.dumps(data, separators=(",", ":")))
-    print({key: len(data[key]["rows"]) for key in ("wide", "narrow")}, "rows")
+    photo = Image.open(HERE / "self.webp").resize((SIDE, SIDE), Image.LANCZOS)
+    level, tint = light(), film(photo)
+    for narrow in (False, True):
+        path = HERE / f"source-{'narrow' if narrow else 'wide'}.webp"
+        figure(narrow, level, tint).save(path, quality=QUALITY, method=6)
+        print(path.name, path.stat().st_size, "bytes")
 
 
 if __name__ == "__main__":

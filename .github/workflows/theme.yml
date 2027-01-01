@@ -16,6 +16,7 @@ on:
           - moth
           - skeleton
           - source
+          - spiral
           - sakura
           - seasonal
 
