@@ -15,17 +15,17 @@ def version():
 
 
 def select(readme, theme):
-    if theme not in ("moth", "oni", "sakura", "seasonal", "skeleton", "source"):
+    if theme not in ("moth", "oni", "sakura", "seasonal", "skeleton", "source", "spiral"):
         raise ValueError(f"Unknown profile theme {theme!r}")
     readme = re.sub(r'\.svg\?v=\w+"', '.svg"', readme)
     prefix = "" if theme == "sakura" else theme + "/"
     text, links = re.subn(
-        rf'href="{re.escape(SITE)}(?:#(?:moth|oni|sakura|seasonal|skeleton|source))?"',
+        rf'href="{re.escape(SITE)}(?:#(?:moth|oni|sakura|seasonal|skeleton|source|spiral))?"',
         f'href="{SITE}#{theme}"',
         readme,
     )
     text, images = re.subn(
-        rf'{re.escape(SITE)}(?:(?:moth|oni|seasonal|skeleton|source)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
+        rf'{re.escape(SITE)}(?:(?:moth|oni|seasonal|skeleton|source|spiral)/)?(?=(?:cat|gatecrash|hemlock)[a-z-]*\.svg")',
         SITE + prefix,
         text,
     )
@@ -39,7 +39,8 @@ def select(readme, theme):
         "sakura": "A tabby asleep on its computer under falling petals.",
         "seasonal": "Seasonal artwork and contributions in the past year.",
         "skeleton": "A skeleton key cut from the last year of contributions, held in a skull's teeth.",
-        "source": "Contributions in the past year and a portrait written in real code.",
+        "source": "Contributions in the past year and a portrait typed in code.",
+        "spiral": "Contributions in the past year and a portrait engraved as one spiral line.",
     }[theme]
     projects = (
         ("hemlock", "gatecrash")

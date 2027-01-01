@@ -16,21 +16,27 @@ async function check(browser, narrow) {
   }, ms);
   const opacity = selector => page.locator(selector).evaluate(node => +getComputedStyle(node).opacity);
 
-  // How many rows are typed out: none at the start, all at the end or without motion.
-  const typed = () => page.locator(".r").evaluateAll(rows =>
-    rows.filter(row => ["none", "inset(-9px 0px)"].includes(getComputedStyle(row).clipPath)).length);
+  // Safari redraws the whole picture on every frame, so these two must come to a full stop.
+  const moving = () => page.evaluate(() => document.getAnimations().length);
+  const cover = () => page.locator(".down path").evaluate(path => path.getBoundingClientRect().top / innerHeight);
+  const rings = () => page.locator(".k").evaluateAll(rings => rings.filter(ring => ring.checkVisibility({ visibilityProperty: true })).length);
   await scene("source/cat");
-  const rows = await page.locator(".r").count();
-  assert.ok(rows >= 100);
   await seek(0);
-  assert.equal(await typed(), 0);
-  await seek(2500);
-  assert.ok(await typed() > 10 && await typed() < rows - 10);
-  await seek(6000);
-  assert.equal(await typed(), rows);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  assert.equal(await typed(), rows);
+  assert.ok(await cover() < 0.05);
+  await seek(4500);
+  assert.ok(await cover() > 0.1);
+  await seek(9000);
+  assert.equal(await moving(), 0);
+  assert.ok(await cover() > 1);
+  await scene("spiral/cat");
+  const all = await page.locator(".k").count();
+  await seek(0);
+  assert.ok(await rings() < 3);
+  await seek(9000);
+  assert.equal(await moving(), 0);
+  assert.equal(await rings(), all);
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await scene(narrow ? "oni/cat" : "oni/scene");
   assert.equal(await page.locator(".intro").isVisible(), false);
   await page.emulateMedia({ reducedMotion: "no-preference" });

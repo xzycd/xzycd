@@ -5,7 +5,7 @@ slant, and whether curves flow or break into the straight strokes of a blacklett
 """
 
 from functools import lru_cache
-from math import ceil, cos, radians, sin
+from math import atan2, ceil, cos, hypot, radians, sin
 from typing import NamedTuple
 
 BAYER = (0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5)
@@ -180,3 +180,95 @@ POSE = ".f{opacity:calc(1 - max(var(--pose,0) - var(--i), var(--i) - var(--pose,
 def cycle(name, frames):
     keys = "".join(f"{i * 100 / frames:g}%{{--pose:{i}}}" for i in range(frames))
     return f"@keyframes {name}{{{keys}100%{{--pose:0}}}}"
+
+
+SCALE = 4  # path units per pixel, so coordinates stay whole numbers
+
+
+def simplify(points, tolerance):
+    """Douglas-Peucker without recursion, splitting long stretches so each scan stays short."""
+    keep, stack = {0, len(points) - 1}, [(0, len(points) - 1)]
+    while stack:
+        a, b = stack.pop()
+        if b - a < 2:
+            continue
+        (ax, ay), (bx, by) = points[a], points[b]
+        dx, dy = bx - ax, by - ay
+        norm = hypot(dx, dy) or 1
+        far, at = -1.0, a
+        for i in range(a + 1, b):
+            px, py = points[i]
+            d = abs(dx * (py - ay) - dy * (px - ax))
+            if d > far:
+                far, at = d, i
+        if far / norm <= tolerance:
+            if b - a <= 400:
+                continue
+            at = (a + b) // 2
+        keep.add(at)
+        stack += [(a, at), (at, b)]
+    return [points[i] for i in sorted(keep)]
+
+
+def encode(points):
+    """A closed relative path in whole path units."""
+    q = [(round(x * SCALE), round(y * SCALE)) for x, y in points]
+    out, (px, py) = f"M{q[0][0]} {q[0][1]}l", q[0]
+    for x, y in q[1:]:
+        if (x, y) != (px, py):
+            for v in (x - px, y - py):
+                out += str(v) if v < 0 or out[-1] == "l" else f" {v}"
+            px, py = x, y
+    return out + "z"
+
+
+def ribbon(points, widths, tolerance):
+    """The inked area of a line of varying width: out along one edge and back along the other."""
+    left, right, n = [], [], len(points)
+    for i, ((x, y), w) in enumerate(zip(points, widths)):
+        (ax, ay), (bx, by) = points[max(i - 1, 0)], points[min(i + 1, n - 1)]
+        dx, dy = bx - ax, by - ay
+        norm = hypot(dx, dy) or 1
+        nx, ny = dy / norm * w / 2, -dx / norm * w / 2
+        left.append((x - nx, y - ny))
+        right.append((x + nx, y + ny))
+    return encode(simplify(left, tolerance) + simplify(right, tolerance)[::-1])
+
+
+def engrave(text, nib, joined=True):
+    """One swelling line through every letter, as a path in path units, and its width in pixels.
+
+    Downstrokes swell and upstrokes stay hairlines, as a pointed pen or a graver would cut them.
+    """
+    unit, lean = nib.size / 10, sin(radians(nib.slant))
+    axis, at, lines, line, last = radians(nib.angle), 0.0, [], [], None
+    for char in text:
+        width, *strokes = GLYPHS[char]
+        for k, stroke in enumerate(strokes):
+            skeleton = [tuple(map(float, p.split())) for p in stroke.split(",")]
+            walk = curve(skeleton, nib.broken)
+            walk = [((at + u + v * lean) * unit, -v * unit) for u, v in walk[:: max(1, len(walk) // 160)] + walk[-1:]]
+            bridge = last is not None and k == 0 and skeleton[0][0] < 2.5
+            if line and not bridge:
+                lines.append(line)
+                line = []
+            if bridge:
+                (ax, ay), (bx, by) = last, walk[0]
+                cx = ax + (bx - ax) * 0.75
+                steps = max(3, int(hypot(bx - ax, by - ay) / 2))
+                for s in range(1, steps):
+                    t = s / steps
+                    point = ((1 - t) ** 2 * ax + 2 * t * (1 - t) * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * t * (1 - t) * ay + t * t * by)
+                    line.append((point, nib.edge * unit))
+            for i, (px, py) in enumerate(walk):
+                qx, qy = walk[i + 1] if i < len(walk) - 1 else (2 * px - walk[i - 1][0], 2 * py - walk[i - 1][1])
+                turn = atan2(qy - py, qx - px)
+                down = 1 if qy > py else 0.38
+                line.append(((px, py), unit * (nib.edge + nib.width * down * abs(sin(turn - axis)))))
+        end = skeleton[-1]
+        # A letter joins the next only when it leaves from the baseline on its right, as a written hand does.
+        last = walk[-1] if joined and strokes and end[1] <= 2.5 and end[0] >= 0.55 * width and char != "c" else None
+        at += width + nib.tracking
+    lines.append(line)
+    path = "".join(ribbon([p for p, _ in l], [w for _, w in l], 0.12) for l in lines if len(l) > 1)
+    return path, (at - nib.tracking) * unit

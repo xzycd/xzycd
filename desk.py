@@ -14,6 +14,7 @@ import oni
 import sakura
 import skeleton
 import source
+import spiral
 
 OUT = Path("public")
 PROJECTS = {
@@ -91,6 +92,7 @@ def build(rolling, *past):
         write_images(OUT / "moth", suffix, moth.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "skeleton", suffix, skeleton.render(svg, total, days, PROJECTS, narrow))
         write_images(OUT / "source", suffix, source.render(svg, total, PROJECTS, narrow))
+        write_images(OUT / "spiral", suffix, spiral.render(svg, total, PROJECTS, narrow))
         write_images(OUT, suffix, sakura.render(svg, total, PROJECTS, narrow))
     season = ("oni", "sakura", "source", "oni")[(date.today().month - 1) // 3]
     directory = OUT if season == "sakura" else OUT / season
