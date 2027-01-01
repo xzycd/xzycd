@@ -51,7 +51,7 @@ const fs = require("node:fs/promises");
       await page.waitForFunction(()=>document.querySelector("button").ariaLabel?.includes("Type it again"));
       const cover = ()=>page.evaluate(()=>{
         const svg=document.querySelector("object").contentDocument;
-        return svg.querySelector(".down path").getBoundingClientRect().top/svg.documentElement.getBoundingClientRect().height;
+        return svg.querySelector(".pen path").getBoundingClientRect().top/svg.documentElement.getBoundingClientRect().height;
       });
       await page.evaluate(()=>document.querySelector("object").contentDocument.getAnimations().forEach(a=>a.finish()));
       assert(await cover()>1);

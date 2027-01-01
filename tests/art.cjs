@@ -18,7 +18,7 @@ async function check(browser, narrow) {
 
   // Safari redraws the whole picture on every frame, so these two must come to a full stop.
   const moving = () => page.evaluate(() => document.getAnimations().length);
-  const cover = () => page.locator(".down path").evaluate(path => path.getBoundingClientRect().top / innerHeight);
+  const cover = () => page.locator(".pen path").evaluate(path => path.getBoundingClientRect().top / innerHeight);
   const rings = () => page.locator(".k").evaluateAll(rings => rings.filter(ring => ring.checkVisibility({ visibilityProperty: true })).length);
   await scene("source/cat");
   await seek(0);
