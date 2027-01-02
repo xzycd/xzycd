@@ -27,6 +27,7 @@ DENSITY = {False: 1, True: 1}  # pixels baked per canvas unit: phones show the s
 SERIF = Nib(70, 0.9, 0.22, 0, 0, False, 1.6)
 # Seconds: the cursor waits, the first lines are written slowly enough to read, and the rest at the last pace.
 WAIT, PACE, STEPS = 0.35, (0.75, 0.6, 0.48, 0.38, 0.3, 0.24), 50
+EVERY, TIMES, CLEAR = 60, 30, 0.8  # it deletes the page and writes it again each minute, for half an hour
 
 
 def listing(count):
@@ -53,7 +54,8 @@ def writing(narrow):
     """The cover, a cursor at its corner and the light it trails, moved along every line by one animation.
 
     Safari repaints the whole picture at every step and pays for every animation still running, so there is
-    one, and it ends.
+    one, and it ends. Safari also skips the writing when the page is refreshed, so copies wait to run later. A
+    copy that hasn't started costs next to nothing, where a single endless animation would be paid for all the time.
     """
     width, height = SIZE[narrow]
     count, line, size, left, right = LINES[narrow]
@@ -66,8 +68,13 @@ def writing(narrow):
             frames += f"{at / end * 100:.2f}%{{transform:translate({x:.1f}px,{k * line:g}px);animation-timing-function:steps({steps},end)}}"
             at += pace * share
         frames += f"{at / end * 100 - 0.01:.2f}%{{transform:translate({right - left}px,{k * line:g}px);animation-timing-function:steps(1,end)}}"
+    # Each deletion overlaps the writing after it, or the finished picture would flash between them.
+    runs = [f"write {end:.2f}s backwards"]
+    for start in range(EVERY, EVERY * (TIMES + 1), EVERY):
+        runs += [f"clear {CLEAR}s steps({count},end) {start - CLEAR + 0.04:g}s", f"write {end:.2f}s {start}s"]
     css = (
-        f".pen{{transform:translateY({2 * height}px);animation:write {end:.2f}s backwards}}"
+        f".pen{{transform:translateY({2 * height}px);animation:{','.join(runs)}}}"
+        f"@keyframes clear{{0%{{transform:translateY({(count - 1) * line:g}px)}}to{{transform:translateY({-line:g}px)}}}}"
         f"@keyframes write{{0%{{transform:none;animation-timing-function:steps(1,end)}}{frames}}}"
     )
     return (

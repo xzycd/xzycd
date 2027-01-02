@@ -17,7 +17,7 @@ async function check(browser, narrow) {
   const opacity = selector => page.locator(selector).evaluate(node => +getComputedStyle(node).opacity);
 
   // Safari redraws the whole picture on every frame, so these two must come to a full stop.
-  const moving = () => page.evaluate(() => document.getAnimations().length);
+  const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect.getComputedTiming().progress !== null).length);
   const cover = () => page.locator(".pen path").evaluate(path => path.getBoundingClientRect().top / innerHeight);
   const rings = () => page.locator(".k").evaluateAll(rings => rings.filter(ring => ring.checkVisibility({ visibilityProperty: true })).length);
   await scene("source/cat");
@@ -28,6 +28,17 @@ async function check(browser, narrow) {
   await seek(9000);
   assert.equal(await moving(), 0);
   assert.ok(await cover() > 1);
+  // A minute in, the page is deleted from the bottom and written again. Nothing is left after half an hour.
+  await seek(59000);
+  assert.equal(await moving(), 0);
+  await seek(59600);
+  assert.ok(await cover() > 0.1 && await cover() < 0.9);
+  await seek(60020);
+  assert.ok(await cover() < 0.05);
+  await seek(69000);
+  assert.ok(await cover() > 1);
+  await seek(1900000);
+  assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
   await scene("spiral/cat");
   const all = await page.locator(".k").count();
   await seek(0);
